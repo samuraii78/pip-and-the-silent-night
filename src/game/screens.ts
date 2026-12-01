@@ -86,7 +86,7 @@ export class Screens {
         <button data-act="boards">High scores</button>
       </div>
       <div class="levels">Practice a level (not ranked): ${Object.values(LEVELS).map(l => `<button data-act="level${l.id}">${l.id} · ${escapeHtml(l.name)}</button>`).join('')}</div>
-      <p class="keys"><b>E talk to characters, shop, read, open</b> · Arrows move · Z / Space jump · X hammer · C cocoa · V gadget · Esc pause or skip dialogue · M mute</p>`, () => { this.close(); this.game.startRun('1', true); });
+      <p class="keys"><b>E talk to characters, shop, read, open</b> · Arrows move · Z / Space jump · X hammer · C cocoa · V gadget · Esc pause or skip dialogue · M mute · N music</p>`, () => { this.close(); this.game.startRun('1', true); });
   }
 
   levelIntro(info: LevelInfo, done: () => void): void {

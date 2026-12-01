@@ -323,7 +323,7 @@ export class Player extends Entity {
     // Small forward lunge on the ground (not when pulling back or smashing down).
     const back = (this.face > 0 && input.held('left')) || (this.face < 0 && input.held('right'));
     if (this.onGround && !this.swingDown && !back && !this.climbing) this.lungeT = F.SWING_LUNGE_FRAMES;
-    game.sfx('hit');
+    game.sfx('hammer');
   }
 
   /** Hammer (or swatter upgrade): no wind-up, short active window, hit-stop on contact. */
@@ -382,7 +382,7 @@ export class Player extends Entity {
     // Cocoa torch
     if (input.pressed('torch') && st.has('torch') && this.torchCd === 0) {
       const live = game.entities.filter(e => (e as { kind?: string }).kind === 'cocoa').length;
-      if (live < 2) { game.spawn(new Cocoa(this.face > 0 ? this.x + this.w : this.x - 6, this.y + 3, this.face)); this.torchCd = 22; game.sfx('melt'); }
+      if (live < 2) { game.spawn(new Cocoa(this.face > 0 ? this.x + this.w : this.x - 6, this.y + 3, this.face)); this.torchCd = 22; game.sfx('cocoa'); }
     }
     // Gadgets (V, Shift cycles; sled is Down + jump on ice): see game/gadgets.ts
     updateGadgets(game, this);
@@ -502,7 +502,7 @@ export class Cocoa extends Entity {
       game.sfx('melt'); game.burst(tx * TILE + 8, ty * TILE + 8, '#bfefff', 14, 1.5);
       this.dead = true; return;
     }
-    if (lv.isSolidTile(tx, ty) || this.t > 90) { game.burst(this.cx, this.cy, '#8a5a35', 6, 1); this.dead = true; return; }
+    if (lv.isSolidTile(tx, ty) || this.t > 90) { game.sfx('splash'); game.burst(this.cx, this.cy, '#8a5a35', 6, 1); this.dead = true; return; }
     for (const e of game.entities) {
       if (e === this || e.dead || !e.damage || !e.overlaps(this)) continue;
       if (e.damage(game, 'torch', 1)) game.burst(e.cx, e.cy, '#ff8a1f', 8);

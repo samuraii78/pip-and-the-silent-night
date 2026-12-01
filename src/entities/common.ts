@@ -50,7 +50,7 @@ class ToolPickup extends Entity {
     const [id, , msg] = TOOL_NAMES[this.ch];
     game.state.tools.add(id);
     this.dead = true;
-    game.sfx('gift');
+    game.sfx('tool');
     game.burst(this.cx, this.cy, '#ffffff', 16);
     game.toast(msg, 240);
   }
@@ -70,7 +70,7 @@ class Chest extends Entity {
     if (this.opened) return;
     this.opened = true;
     game.state.addDust(15);
-    game.sfx('gift');
+    game.sfx('chest');
     game.burst(this.cx, this.y, '#ff9cf0', 18);
     game.toast('Treasure chest: +15 pixie dust!');
   }
@@ -261,7 +261,7 @@ export class Ticket extends Entity {
     this.t++;
     if (this.state === 'idle' && Math.abs(game.player.cx - this.cx) < 200 && Math.abs(game.player.cy - this.cy) < 140) {
       this.state = 'open';
-      game.sfx('talk');
+      game.sfx('ticketOpen');
       game.toast(`Tess: New ticket! "${this.title}". ${Math.round(this.remaining / 60)} seconds!`, 180);
     }
     if (this.state === 'open' && game.freeze === 0) {
@@ -270,7 +270,7 @@ export class Ticket extends Entity {
         this.state = 'breached';
         game.state.level.ticketsBreached++;
         game.state.addScore(-250);
-        game.sfx('error');
+        game.sfx('ticketBreach');
         game.toast('Tess: ' + line('L1-TT-03').text, 180);
         this.dead = true;
       }
@@ -283,7 +283,7 @@ export class Ticket extends Entity {
     game.state.level.ticketsClosed++;
     game.state.addScore(1000);
     game.state.addDust(15);
-    game.sfx('gift');
+    game.sfx('ticketClose');
     game.burst(this.cx, this.cy, '#4fa3ff', 14);
     game.toast('Tess: ' + line('L1-TT-02').text, 150);
   }
@@ -396,7 +396,7 @@ class Lever extends Entity {
     const lv = game.level;
     let opened = 0;
     for (let ty = 0; ty < lv.grid.length; ty++) for (let tx = 0; tx < lv.grid[0].length; tx++) if (lv.grid[ty][tx] === 'Y') { lv.setTile(tx, ty, '.'); opened++; }
-    game.sfx('break');
+    game.sfx('lever');
     game.shake = 10;
     game.toast(opened ? 'Clunk! Somewhere, a gate creaks open.' : 'Clunk!');
   }

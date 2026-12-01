@@ -1,6 +1,7 @@
 // Typewriter dialogue box. Lines come from the script (by ID) or ad hoc.
 import { sprite } from '../engine/sprites';
 import { escapeHtml } from './hud';
+import { dialogueBlip } from '../audio/director';
 
 export interface Say { who: string; text: string }
 
@@ -16,6 +17,7 @@ export class Dialogue {
   private done: (() => void) | null = null;
   private typed = 0;
   private full = '';
+  private who = '';
   private timer = 0;
 
   constructor(root: HTMLElement) {
@@ -52,6 +54,7 @@ export class Dialogue {
       return;
     }
     this.full = l.text;
+    this.who = l.who;
     this.typed = 0;
     const p = PORTRAIT[l.who] || 'pip';
     const img = sprite(p);
@@ -65,6 +68,7 @@ export class Dialogue {
     this.timer = window.setInterval(() => {
       if (this.typed >= this.full.length) { window.clearInterval(this.timer); return; }
       this.typed = Math.min(this.full.length, this.typed + 2);
+      if (this.typed % 8 === 2) dialogueBlip(this.who); // voice blip, pitched per speaker
       this.render();
     }, 16);
     this.render();
