@@ -20,6 +20,11 @@ const LOOKAHEAD = 0.25;
 const LOOKAHEAD_HIDDEN = 1.6;
 const TICK_MS = 25;
 const LEVELS = { master: 0.9, music: 0.6, sfx: 0.85, amb: 0.4 };
+/** Loudness trims so quiet, frequent effects sit just above the music. */
+export const SFX_GAIN: Partial<Record<SfxName, number>> = {
+  jump: 3.2, dust: 2.5, talk: 4, stepSnow: 3, stepStone: 2, stepIce: 2.5, stepWood: 1.5, hammer: 2.2, splash: 2,
+  zap: 2, defeat: 2.5, menuMove: 5, menuConfirm: 2.5, key: 2, blip: 6, land: 1.6, hurt: 2, cocoa: 1.4
+};
 const KEY_MUTED = 'pip.audio.muted';
 const KEY_MUSIC = 'pip.audio.musicOff';
 
@@ -288,6 +293,7 @@ export class AudioEngine {
       const lowPriority = name.startsWith('step') || name === 'blip' || name === 'dust' || name === 'key';
       if (slot < 0 || (lowPriority && busy > MAX_SFX_VOICES - 4)) { this.sfxDropped++; return; }
       this.lastPlay.set(name, now);
+      vol *= SFX_GAIN[name] ?? 1;
       let out: Out = { dry: g.sfxIn, rev: g.reverbIn, revAmt: 0.12 };
       if (vol !== 1) {
         const vg = ctx.createGain();

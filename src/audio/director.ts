@@ -21,11 +21,11 @@ const prev = {
   game: null as Game | null,
   level: null as unknown,
   respawns: 0,
-  enemies: 0,
   bossDefeated: false,
   bossHp: -1,
   bossRef: null as unknown,
   onGround: true,
+  landT: 99,
   vy: 0,
   stepAcc: 0,
   crumbleKey: -1,
@@ -48,7 +48,6 @@ function frame(game: Game): void {
   if (lv !== prev.level) {
     prev.level = lv;
     prev.respawns = game.state.level.respawns;
-    prev.enemies = game.state.level.enemies;
     prev.bossDefeated = game.state.level.bossDefeated;
     prev.bossHp = -1; prev.bossRef = null; prev.muteFieldStart = -1; prev.crumbleKey = -1; prev.zapOn = 0;
   }
@@ -100,12 +99,9 @@ function frame(game: Game): void {
     if (engine.musicOn) engine.sting('respawn', 0.3);
   }
   prev.respawns = s.respawns;
-  if (s.bossDefeated && !prev.bossDefeated) {
-    engine.play('bossDefeat');
-    if (engine.musicOn) engine.sting('bossDown', 0.15);
-  } else if (s.enemies > prev.enemies) engine.play('defeat');
+  // (Enemy and boss defeat sounds play from Game.pop(); here only the music sting.)
+  if (s.bossDefeated && !prev.bossDefeated && engine.musicOn) engine.sting('bossDown', 0.15);
   prev.bossDefeated = s.bossDefeated;
-  prev.enemies = s.enemies;
 
   if (scene === 'play') foley(game);
 }
@@ -161,7 +157,8 @@ function foley(game: Game): void {
   const under = lv.tile(tx, ty);
   const onPlatform = !!p.standingOn;
   if (!muted) {
-    if (p.onGround && !prev.onGround && prev.vy > 1.5) {
+    // Player.onLand() sets landT to 0 on the frame Pip touches down.
+    if (p.landT === 0 && prev.landT !== 0 && prev.vy > 1.5) {
       const strength = Math.min(1, (prev.vy - 1.5) / 5);
       engine.play('land', strength);
       engine.play(STEP_SFX[surfaceOf(under, lv.id, onPlatform)], 0, 0.8);
@@ -183,6 +180,7 @@ function foley(game: Game): void {
     }
   }
   prev.onGround = p.onGround;
+  prev.landT = p.landT;
   prev.vy = p.vy;
 
   // Zappers near Pip: a buzz when one switches on.

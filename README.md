@@ -22,12 +22,14 @@ Open http://localhost:5420. `npm run dev` starts both the game (Vite, port 5420)
 | `?level=2` | Jump straight into level 2 (practice run, not ranked) |
 | `?debug` | Hitboxes plus debug keys: `1` `2` `3` load a level, `G` grant tools, `K` unlock the exit, `H` refill hearts |
 | `?maze=5` | Reroll the underground labyrinth (same as the design canvas's mazeVariant) |
-| `M` | Mute |
+| `M` | Mute all sound |
+| `N` | Music on/off (effects and ambience stay) |
+| `window.pipAudio` | Audio state and offline renders, e.g. `pipAudio.state()`, `await pipAudio.render('song', 'woods', 8)` |
 | `window.pip` | The running game object, for poking at state in the browser console |
 
 ### Controls (keyboard only)
 
-Arrows or WASD move · Z or Space jump (twice with Jingle Boots) · X hammer (Down + X smashes the floor) · C cocoa torch · V gadget · Shift next gadget · E talk / use · Esc pause.
+Arrows or WASD move · Z or Space jump (twice with Jingle Boots) · X hammer (Down + X smashes the floor) · C cocoa torch · V gadget · Shift next gadget · E talk / use · Esc pause · M mute all sound · N music on/off (both remembered between visits).
 
 Gadgets (bought in the level stores with pixie dust): **V** uses the selected gadget, shown bottom-left in the HUD; **Shift** cycles through the ones you own (Snow Globe, Peppermint Bomb, Tinsel Grapple, Sled Board). Near a bauble hook, V always swings with the Tinsel Grapple if you own it. The Sled Board also starts with **Down + jump** on ice. Hotfix Shield, Gingerbread Heart, Bug Swatter, Scanner Goggles, Update Wrench and Security Pass work automatically.
 
@@ -51,6 +53,7 @@ Nice List: ← → switch board (high scores / best times, Any% / 100%) · ↑ �
 ```
 src/
   engine/     input, audio, sprites (ported from the design), physics
+  audio/      procedural music (song.ts format, tracks.ts, player.ts sequencer), sfx.ts, ambience.ts, engine.ts mixer, director.ts (reads game state)
   world/      levelgen.ts (same generator as the design canvas), tiles.ts (legend), level.ts (grid + rendering)
   entities/   entity.ts (base + registry), player.ts, common.ts (pickups, NPCs, tickets, checkpoints...), enemies.ts (+ baseline boss)
   levels/     level1.ts, level2.ts, level3.ts: per-level overrides, puzzles, traps, bosses
@@ -58,7 +61,7 @@ src/
   api/        leaderboard client
 server/       leaderboard API (SQLite store, run tokens, validation, rate limits)
 tests/        vitest
-docs/         MILESTONES.md, LEADERBOARD.md (threat model, hosting)
+docs/         MILESTONES.md, LEADERBOARD.md (threat model, hosting), audio/ (WAV previews of every track)
 ```
 
 See `docs/MILESTONES.md` for what each development session owns.

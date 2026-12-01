@@ -1,6 +1,6 @@
 // Offline rendering for checks and previews: renders songs and sound effects
 // through the same graph as the game, measures peak/RMS, and encodes WAV.
-import { buildGraph, songData } from './engine';
+import { buildGraph, songData, SFX_GAIN } from './engine';
 import { SongPlayer } from './player';
 import { RECIPES, type SfxName } from './sfx';
 import { Ambience, type AmbienceId } from './ambience';
@@ -26,7 +26,10 @@ export async function renderSong(id: string, seconds: number, layers: Record<str
 export async function renderSfx(name: SfxName, param = 0.5, sampleRate = 44100): Promise<AudioBuffer> {
   const ctx = offline(2, sampleRate);
   const g = buildGraph(ctx);
-  RECIPES[name](g.synth, 0.01, { dry: g.sfxIn, rev: g.reverbIn, revAmt: 0.12 }, name === 'blip' ? 600 : param);
+  const trim = ctx.createGain();
+  trim.gain.value = SFX_GAIN[name] ?? 1;
+  trim.connect(g.sfxIn);
+  RECIPES[name](g.synth, 0.01, { dry: trim, rev: g.reverbIn, revAmt: 0.12 }, name === 'blip' ? 600 : param);
   return ctx.startRendering();
 }
 

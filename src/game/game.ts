@@ -210,6 +210,7 @@ export class Game {
 
   /** Death pop: a ring of puffs plus confetti. scale 2 for bosses. */
   pop(x: number, y: number, scale = 1): void {
+    play(scale >= 2 ? 'bossDefeat' : 'defeat');
     const n = 10 * scale;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2, v = 1.4 * scale + Math.random() * 0.4;
