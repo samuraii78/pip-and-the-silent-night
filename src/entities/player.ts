@@ -54,12 +54,18 @@ export class Player extends Entity {
 
     const left = input.held('left'), right = input.held('right');
     const onLadder = touchesTile(this, lv, ch => ch === 'L', 3);
+    // A ladder whose top is right under Pip's feet (climbing down from the ground above it).
+    const ladderBelow = lv.tile(Math.floor(this.cx / TILE), Math.floor((this.bottom + 1) / TILE)) === 'L';
 
     // Ladders
-    if (onLadder && (input.held('up') || (input.held('down') && !this.onGround) || (input.held('down') && this.onGround && lv.tile(Math.floor(this.cx / TILE), Math.floor((this.bottom + 1) / TILE)) === 'L'))) {
-      if (!this.climbing) { this.climbing = true; this.x = Math.floor(this.cx / TILE) * TILE + (TILE - this.w) / 2; }
+    const wantUp = input.held('up') && onLadder;
+    const wantDown = input.held('down') && (onLadder || ladderBelow);
+    if (!this.climbing && (wantUp || wantDown)) {
+      this.climbing = true;
+      this.x = Math.floor(this.cx / TILE) * TILE + (TILE - this.w) / 2;
+      this.vx = 0;
     }
-    if (this.climbing && !onLadder) this.climbing = false;
+    if (this.climbing && !onLadder && !ladderBelow) this.climbing = false;
 
     if (input.pressed('jump')) this.jumpBuf = BUFFER; else if (this.jumpBuf > 0) this.jumpBuf--;
 
