@@ -38,6 +38,8 @@ export class Player extends Entity {
   hazardCd = 0;
   standingOn: Platform | null = null;
   private stride = 0;
+  /** Frames during which a spring launch ignores the short-hop cut. */
+  private springBoost = 0;
 
   constructor(x: number, y: number) { super(x, y); this.lastSafe = { x, y }; }
 
@@ -87,7 +89,8 @@ export class Player extends Entity {
           game.burst(this.cx, this.bottom, '#ffd447', 6, 1.2);
         }
       }
-      if (!input.held('jump') && this.vy < -2.2) this.vy = -2.2;
+      if (this.springBoost > 0) this.springBoost--;
+      else if (!input.held('jump') && this.vy < -2.2) this.vy = -2.2;
       this.vy = Math.min(MAX_FALL, this.vy + GRAVITY);
       // Wind / steam lifts
       if (touchesTile(this, lv, ch => ch === 'w', 2)) this.vy = Math.max(-3.4, this.vy - 0.75);
@@ -104,7 +107,7 @@ export class Player extends Entity {
 
     if (res.landed) {
       const d = tileDef(res.groundTile);
-      if (d.spring) { this.vy = SPRING_V; this.onGround = false; game.sfx('spring'); }
+      if (d.spring) { this.vy = SPRING_V; this.onGround = false; this.springBoost = 40; game.sfx('spring'); }
       if (d.crumble) lv.touchCrumble(res.groundTx, res.groundTy);
       if (!d.crumble && !d.spring && !this.touchingHazard(game)) {
         // Remember a safe spot to return to after spikes or water.
