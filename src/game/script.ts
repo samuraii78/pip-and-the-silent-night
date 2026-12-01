@@ -1,0 +1,423 @@
+// Dialogue script, ported from the design canvas (06 · Dialogue script).
+// Keep IDs stable: reviewers comment on lines by ID.
+export interface Line { id: string; who: string; text: string; when: string; tag: string }
+
+export const SCRIPT: Line[] = [
+ {
+  "id": "PR-01",
+  "who": "Narrator",
+  "text": "11:00 pm, Christmas Eve. The Wishlist Portal hums. Somewhere, a goblin hates that hum.",
+  "when": "Title crawl",
+  "tag": "Story"
+ },
+ {
+  "id": "PR-02",
+  "who": "Santa",
+  "text": "\"Your sleigh licence expires TODAY. Click here to renew.\" Well, better safe than sorry.",
+  "when": "Cutscene",
+  "tag": "Agency"
+ },
+ {
+  "id": "PR-03",
+  "who": "Baron Humbug",
+  "text": "Hello, Nicholas. No more bells. No more carols. And absolutely no more push notifications.",
+  "when": "Cutscene",
+  "tag": "Story"
+ },
+ {
+  "id": "PR-04",
+  "who": "Ticket Tess",
+  "text": "Pip! Santa is offline, the presents are scattered and the portal is crawling with bugs. You are on call.",
+  "when": "Cutscene",
+  "tag": "Agency"
+ },
+ {
+  "id": "PR-05",
+  "who": "Pip",
+  "text": "I've been on the web team for three days.",
+  "when": "Cutscene",
+  "tag": "Story"
+ },
+ {
+  "id": "PR-06",
+  "who": "Ticket Tess",
+  "text": "Congratulations. You're senior now.",
+  "when": "Cutscene",
+  "tag": "Agency"
+ },
+ {
+  "id": "L1-MC-01",
+  "who": "Mrs. Claus",
+  "text": "Nick clicked a link again. I told him: if it says URGENT in capitals, it isn't urgent, it's a goblin.",
+  "when": "Talk at start",
+  "tag": "Agency"
+ },
+ {
+  "id": "L1-MC-02",
+  "who": "Mrs. Claus",
+  "text": "Take the Candy Cane Hammer. Cracks peppermint bricks and the confidence of rude nutcrackers. Press X.",
+  "when": "Talk at start",
+  "tag": "Hint"
+ },
+ {
+  "id": "L1-MC-03",
+  "who": "Mrs. Claus",
+  "text": "Find at least five presents and get down that chimney. And wear a scarf. I'm not asking.",
+  "when": "Talk at start",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L1-CO-01",
+  "who": "Comet",
+  "text": "Psst. Comet. Not THAT reindeer. The one with the nose gets all the songs.",
+  "when": "Talk mid-level",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L1-CO-02",
+  "who": "Comet",
+  "text": "Those bricks on the hill look crumbly. The floor near the start sounds hollow. I'm just a reindeer, I don't know things.",
+  "when": "Talk mid-level",
+  "tag": "Hint"
+ },
+ {
+  "id": "L1-CO-03",
+  "who": "Comet",
+  "text": "I'm on strike until someone writes me a song. It doesn't have to rhyme. It has to chart.",
+  "when": "Talk again",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L1-GS-01",
+  "who": "Ginger Snapp",
+  "text": "Welcome to the Cookie Stand! Everything's fresh out of the oven. Including me. Mind the crumbs!",
+  "when": "Open store",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L1-GS-02",
+  "who": "Ginger Snapp",
+  "text": "The Bug Swatter! One swat and those bugs are history. Now with extra sprinkles.",
+  "when": "Hover Bug Swatter",
+  "tag": "Agency"
+ },
+ {
+  "id": "L1-GS-03",
+  "who": "Ginger Snapp",
+  "text": "Scanner Goggles: see hidden paths, secret gifts, and exactly how many cookies are left in the jar.",
+  "when": "Hover Scanner Goggles",
+  "tag": "Agency"
+ },
+ {
+  "id": "L1-GS-04",
+  "who": "Ginger Snapp",
+  "text": "Ooh, so close! A little more pixie dust and it's all yours. I'll keep it warm.",
+  "when": "Buy without dust",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L1-GS-05",
+  "who": "Ginger Snapp",
+  "text": "Sold! Pleasure doing business. Tell your friends. Tell your friends' gingerbread.",
+  "when": "Purchase",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L1-GS-06",
+  "who": "Ginger Snapp",
+  "text": "Off you go, hero! Bring back a good story. And maybe a gumdrop.",
+  "when": "Leave store",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L1-TT-01",
+  "who": "Ticket Tess",
+  "text": "New ticket! \"My wishlist page says 404 and my dog is sad.\" You have 60 seconds.",
+  "when": "Ticket appears",
+  "tag": "Agency"
+ },
+ {
+  "id": "L1-TT-02",
+  "who": "Ticket Tess",
+  "text": "Ticket closed. The customer says thank you, the dog says woof. Five stars.",
+  "when": "Ticket closed in SLA",
+  "tag": "Agency"
+ },
+ {
+  "id": "L1-TT-03",
+  "who": "Ticket Tess",
+  "text": "SLA breached. The customer has sent a strongly worded letter. In crayon.",
+  "when": "Ticket expires",
+  "tag": "Agency"
+ },
+ {
+  "id": "L1-PIP-01",
+  "who": "Pip",
+  "text": "It split in two. Of course it did.",
+  "when": "First bug split",
+  "tag": "Agency"
+ },
+ {
+  "id": "L1-QR-01",
+  "who": "Queen Regression",
+  "text": "You fixed one bug? Adorable. I have four hundred children.",
+  "when": "Boss intro",
+  "tag": "Agency"
+ },
+ {
+  "id": "L1-QR-02",
+  "who": "Pip",
+  "text": "That's not how bugs are supposed to work.",
+  "when": "Boss intro",
+  "tag": "Story"
+ },
+ {
+  "id": "L1-QR-03",
+  "who": "Queen Regression",
+  "text": "I'll be back... in the next release...",
+  "when": "Boss defeated",
+  "tag": "Agency"
+ },
+ {
+  "id": "L2-FW-01",
+  "who": "Frostwhisker",
+  "text": "A visitor! First in three hundred years. The bats don't count. They never call.",
+  "when": "Talk at start",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L2-FW-02",
+  "who": "Frostwhisker",
+  "text": "Take my Cocoa Torch. Press C. Melts ice, ruins snowmen's evenings.",
+  "when": "Talk at start",
+  "tag": "Hint"
+ },
+ {
+  "id": "L2-FW-03",
+  "who": "Frostwhisker",
+  "text": "Update? My modules are version 7. They work perfectly. Mostly. On Tuesdays.",
+  "when": "Talk again",
+  "tag": "Agency"
+ },
+ {
+  "id": "L2-FW-04",
+  "who": "Frostwhisker",
+  "text": "The Update Wrench. Three seconds per module, and you'll feel strangely calm about it.",
+  "when": "Hover Update Wrench",
+  "tag": "Agency"
+ },
+ {
+  "id": "L2-PE-01",
+  "who": "Percival",
+  "text": "I'm a penguin at the NORTH Pole. Do you know how embarrassing that is?",
+  "when": "Talk mid-level",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L2-PE-02",
+  "who": "Percival",
+  "text": "Took a wrong turn at the equator. Then another. My GPS needs a security patch.",
+  "when": "Talk mid-level",
+  "tag": "Agency"
+ },
+ {
+  "id": "L2-PE-03",
+  "who": "Percival",
+  "text": "The Yeti at the end hates warm floors. There's a heater down by the river. Just saying.",
+  "when": "Talk again",
+  "tag": "Hint"
+ },
+ {
+  "id": "L2-PH-01",
+  "who": "Deprecated Phantom",
+  "text": "Still works on my machine...",
+  "when": "Phantom appears",
+  "tag": "Agency"
+ },
+ {
+  "id": "L2-TT-01",
+  "who": "Ticket Tess",
+  "text": "Ticket! \"Package update failed, now my sleigh plays Jingle Bells backwards.\" 45 seconds!",
+  "when": "Ticket appears",
+  "tag": "Agency"
+ },
+ {
+  "id": "L2-TT-02",
+  "who": "Ticket Tess",
+  "text": "Another one: \"The cache is cached.\" I don't know what that means either. Go!",
+  "when": "Ticket appears",
+  "tag": "Agency"
+ },
+ {
+  "id": "L2-YE-01",
+  "who": "Grump Yeti",
+  "text": "RRRAAAHH. That means 'please wipe your feet.'",
+  "when": "Boss intro",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L2-YE-02",
+  "who": "Pip",
+  "text": "She isn't great at stopping. Relatable.",
+  "when": "Yeti hits a wall",
+  "tag": "Story"
+ },
+ {
+  "id": "L2-YE-03",
+  "who": "Grump Yeti",
+  "text": "...Is the floor warm now? ...That is nice, actually.",
+  "when": "Boss defeated",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L3-DA-01",
+  "who": "Dasher",
+  "text": "They tied me to a candelabra. If you tell Prancer, I'll deny everything.",
+  "when": "Talk at start",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L3-DA-02",
+  "who": "Dasher",
+  "text": "Grab the Jingle Boots. Jump again in mid-air. Very aerodynamic. Very loud.",
+  "when": "Talk at start",
+  "tag": "Hint"
+ },
+ {
+  "id": "L3-DA-03",
+  "who": "Dasher",
+  "text": "The Baron's been rehearsing his evil laugh all night. It's a work in progress.",
+  "when": "Talk again",
+  "tag": "Story"
+ },
+ {
+  "id": "L3-PH-01",
+  "who": "Phishing Elf",
+  "text": "Free cookies! Just enter your name, your password and your mother's maiden name.",
+  "when": "Talk to a Phishing Elf",
+  "tag": "Agency"
+ },
+ {
+  "id": "L3-PH-02",
+  "who": "Phishing Elf",
+  "text": "Drat! A two-factor elf!",
+  "when": "Unmasked by goggles",
+  "tag": "Agency"
+ },
+ {
+  "id": "L3-PE-01",
+  "who": "Percival",
+  "text": "Surprise! I followed you. Still lost, but now indoors.",
+  "when": "Open store",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L3-PE-02",
+  "who": "Percival",
+  "text": "The Security Pass gets you through firewalls. Use it responsibly. Or at least quickly.",
+  "when": "Hover Security Pass",
+  "tag": "Agency"
+ },
+ {
+  "id": "L3-TT-01",
+  "who": "Ticket Tess",
+  "text": "Urgent: \"Someone keeps pressing Reply All on the Naughty List.\" 30 seconds!",
+  "when": "Ticket appears",
+  "tag": "Agency"
+ },
+ {
+  "id": "L3-TT-02",
+  "who": "Ticket Tess",
+  "text": "P1 ticket opened: \"Santa missing.\" Priority: yes.",
+  "when": "Arena entered",
+  "tag": "Agency"
+ },
+ {
+  "id": "L3-BH-01",
+  "who": "Baron Humbug",
+  "text": "Well, well. A pointy-eared pest. Have you come to update me?",
+  "when": "Boss intro",
+  "tag": "Agency"
+ },
+ {
+  "id": "L3-BH-02",
+  "who": "Baron Humbug",
+  "text": "Christmas is LOUD, little elf. The bells. The carols. The pinging.",
+  "when": "Boss intro",
+  "tag": "Story"
+ },
+ {
+  "id": "L3-BH-03",
+  "who": "Pip",
+  "text": "You know you can just mute notifications, right?",
+  "when": "Boss intro",
+  "tag": "Agency"
+ },
+ {
+  "id": "L3-BH-04",
+  "who": "Baron Humbug",
+  "text": "...SILENCE!",
+  "when": "Boss intro",
+  "tag": "Story"
+ },
+ {
+  "id": "L3-BH-05",
+  "who": "Baron Humbug",
+  "text": "Let's see how you handle a ticket flood!",
+  "when": "Phase 2",
+  "tag": "Agency"
+ },
+ {
+  "id": "L3-BH-06",
+  "who": "Baron Humbug",
+  "text": "Not the BELLS!",
+  "when": "Bell trap rung",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L3-BH-07",
+  "who": "Baron Humbug",
+  "text": "Fine. FINE. Take him. He snores, by the way.",
+  "when": "Boss defeated",
+  "tag": "Story"
+ },
+ {
+  "id": "FN-01",
+  "who": "Santa",
+  "text": "Ho ho— ow, my back. Pip! Splendid work.",
+  "when": "Cage opened",
+  "tag": "Christmas"
+ },
+ {
+  "id": "FN-02",
+  "who": "Santa",
+  "text": "Humbug, you've been on the Naughty List since 1843. But here. These are for you. Earmuffs.",
+  "when": "Cutscene",
+  "tag": "Christmas"
+ },
+ {
+  "id": "FN-03",
+  "who": "Baron Humbug",
+  "text": "...They're... very soft.",
+  "when": "Cutscene",
+  "tag": "Story"
+ },
+ {
+  "id": "FN-04",
+  "who": "Ticket Tess",
+  "text": "P1 closed. Time to resolution: one Christmas Eve. New record.",
+  "when": "Cutscene",
+  "tag": "Agency"
+ },
+ {
+  "id": "FN-05",
+  "who": "Santa",
+  "text": "Now, let's deliver these presents. Pip, you're riding up front. And nobody click anything.",
+  "when": "Credits",
+  "tag": "Story"
+ }
+];
+
+const byId = new Map(SCRIPT.map(l => [l.id, l]));
+export function line(id: string): Line { return byId.get(id) || { id, who: '???', text: id, when: '', tag: '' }; }
+export function lines(prefix: string): Line[] { return SCRIPT.filter(l => l.id.startsWith(prefix)); }

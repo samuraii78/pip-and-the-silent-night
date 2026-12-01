@@ -1,0 +1,56 @@
+# Pip and the Silent Night
+
+A Christmas pixel platformer. Baron Humbug has kidnapped Santa; Pip, a junior elf on the Workshop web team, fights through three levels (Peppermint Woods, Frostbite Caverns, Humbug Keep) to rescue him. Each level has sky, ground and underground routes, tools that break specific things, puzzles, customer tickets with SLA clocks, and a boss.
+
+Design canvas (source of truth for levels, cast, tools, dialogue): https://claude.ai/artifact/CEX3uFJp1D9yQByA51dHe5
+
+## Run it locally
+
+Requires Node 20+.
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. `npm run dev` starts both the game (Vite, port 5173) and the leaderboard API (port 8787, proxied at `/api`). Scores are stored in `server/data/scores.json`.
+
+### Testing shortcuts
+
+| URL / key | What it does |
+|---|---|
+| `?level=2` | Jump straight into level 2 (practice run, not ranked) |
+| `?debug` | Hitboxes plus debug keys: `1` `2` `3` load a level, `G` grant tools, `K` unlock the exit, `H` refill hearts |
+| `?maze=5` | Reroll the underground labyrinth (same as the design canvas's mazeVariant) |
+| `M` | Mute |
+| `window.pip` | The running game object, for poking at state in the browser console |
+
+### Controls (keyboard only)
+
+Arrows or WASD move · Z or Space jump (twice with Jingle Boots) · X hammer (Down + X smashes the floor) · C cocoa torch · V gadget · E talk / use · Esc pause.
+
+## Scripts
+
+| Command | |
+|---|---|
+| `npm run dev` | Game + API with hot reload |
+| `npm test` | Unit tests (level connectivity for every level and maze variant, leaderboard validation) |
+| `npm run typecheck` | TypeScript |
+| `npm run build` | Production build to `dist/` |
+
+## Layout
+
+```
+src/
+  engine/     input, audio, sprites (ported from the design), physics
+  world/      levelgen.ts (same generator as the design canvas), tiles.ts (legend), level.ts (grid + rendering)
+  entities/   entity.ts (base + registry), player.ts, common.ts (pickups, NPCs, tickets, checkpoints...), enemies.ts (+ baseline boss)
+  levels/     level1.ts, level2.ts, level3.ts: per-level overrides, puzzles, traps, bosses
+  game/       game.ts (loop, scenes, damage, respawn), state.ts, hud.ts, dialogue.ts, screens.ts, script.ts, terminal.ts
+  api/        leaderboard client
+server/       leaderboard API (dev)
+tests/        vitest
+docs/         MILESTONES.md
+```
+
+See `docs/MILESTONES.md` for what each development session owns.
