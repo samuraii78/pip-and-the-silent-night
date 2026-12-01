@@ -2,6 +2,7 @@
 // open tickets, tools and a toast line.
 import type { Game } from './game';
 import type { Ticket } from '../entities/common';
+import { vsBest } from '../api/run';
 
 /** mm:ss for the HUD and menus. */
 export function fmtTime(ms: number): string {
@@ -14,12 +15,19 @@ export function fmtTimePrecise(ms: number): string {
   return `${fmtTime(ms)}.${Math.floor((ms % 1000) / 100)}`;
 }
 
+/** Signed split delta like the design's "−0:04.2" (minus = ahead), in tenths. */
+export function fmtDelta(ms: number): string {
+  const a = Math.abs(ms), m = Math.floor(a / 60000), sec = Math.floor((a % 60000) / 1000), ds = Math.floor((a % 1000) / 100);
+  return `${ms <= 0 ? '\u2212' : '+'}${m}:${String(sec).padStart(2, '0')}.${ds}`;
+}
+
 export class Hud {
   readonly el: HTMLElement;
   private hearts: HTMLElement;
   private gifts: HTMLElement;
   private dust: HTMLElement;
   private timer: HTMLElement;
+  private vsBest: HTMLElement;
   private tickets: HTMLElement;
   private tools: HTMLElement;
   private toastEl: HTMLElement;
@@ -31,13 +39,14 @@ export class Hud {
     this.el.innerHTML = `
       <div class="hud-left"><div class="hearts"></div><div class="gifts"></div><div class="dust"></div></div>
       <div class="tickets"></div>
-      <div class="hud-right"><div class="timer"></div></div>
+      <div class="hud-right"><div class="timer"></div><div class="vsbest"></div></div>
       <div class="tools"></div>
       <div class="toast"></div>`;
     root.appendChild(this.el);
     const q = (s: string) => this.el.querySelector(s) as HTMLElement;
     this.hearts = q('.hearts'); this.gifts = q('.gifts'); this.dust = q('.dust');
     this.timer = q('.timer'); this.tickets = q('.tickets'); this.tools = q('.tools'); this.toastEl = q('.toast');
+    this.vsBest = q('.vsbest');
   }
 
   show(on: boolean): void { this.el.style.display = on ? '' : 'none'; }
@@ -64,6 +73,13 @@ export class Hud {
     }
     const clock = fmtTime(s.level.timeMs);
     if (this.timer.textContent !== clock) this.timer.textContent = clock;
+    // Live split against the best run's time for this level (tenths, redrawn only on change).
+    const d = vsBest(s);
+    const delta = d === null ? '' : `${fmtDelta(d)} vs best`;
+    if (this.vsBest.textContent !== delta) {
+      this.vsBest.textContent = delta;
+      this.vsBest.className = 'vsbest' + (d === null ? '' : d <= 0 ? ' ahead' : ' behind');
+    }
     const open = game.entities.filter(e => (e as { kind?: string }).kind === 'ticket' && (e as Ticket).state === 'open') as Ticket[];
     this.tickets.innerHTML = open.slice(0, 2).map(tk => {
       const total = { '1': 60, '2': 45, '3': 30 }[game.level.id] || 60;
