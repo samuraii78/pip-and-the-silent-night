@@ -2,8 +2,8 @@
 import { TILE, tileDef } from '../world/tiles';
 import type { Level } from '../world/level';
 
-export const GRAVITY = 0.32;
-export const MAX_FALL = 6;
+export const GRAVITY = 0.3;
+export const MAX_FALL = 5;
 
 export interface Body {
   x: number; y: number; w: number; h: number;

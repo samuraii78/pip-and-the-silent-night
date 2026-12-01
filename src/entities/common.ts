@@ -305,7 +305,7 @@ export class MovingPlatform extends Entity {
   update(game: Game): void {
     this.t++;
     if (game.freeze > 0) { this.dx = 0; return; }
-    const nx = this.originX + Math.sin(this.t / 70) * 40;
+    const nx = this.originX + Math.sin(this.t / 110) * 40;
     this.dx = nx - this.x;
     this.x = nx;
   }
@@ -366,7 +366,7 @@ class Roller extends Entity {
 class RollingBall extends Entity {
   kind = 'ball';
   hostile = true;
-  constructor(x: number, y: number, readonly coal: boolean) { super(x, y); this.w = 10; this.h = 10; this.vx = -1.6; }
+  constructor(x: number, y: number, readonly coal: boolean) { super(x, y); this.w = 10; this.h = 10; this.vx = -1.0; }
   update(game: Game): void {
     this.t++;
     if (game.freeze > 0) return;

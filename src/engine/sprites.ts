@@ -77,8 +77,16 @@ export function sprite(name: string): HTMLCanvasElement {
   return c;
 }
 
-/** Draw a sprite with its bottom-centre at (x, y) in world pixels. */
-export function drawSprite(ctx: CanvasRenderingContext2D, name: string, x: number, y: number, flip = false, scale = 1): void {
+/** Sprites whose artwork faces left (everything else faces right). */
+const FACES_LEFT = new Set(['pip', 'pip_run1', 'pip_run2', 'pip_jump', 'pip_climb', 'phish', 'reindeer', 'comet', 'dasher', 'santa', 'hermit']);
+
+/**
+ * Draw a sprite with its bottom-centre at (x, y) in world pixels.
+ * faceLeft: true when the character is moving or looking left; the artwork's
+ * own facing is accounted for here so callers never think about it.
+ */
+export function drawSprite(ctx: CanvasRenderingContext2D, name: string, x: number, y: number, faceLeft = false, scale = 1): void {
+  const flip = faceLeft !== FACES_LEFT.has(name);
   const img = sprite(name);
   const w = img.width * scale, h = img.height * scale;
   const dx = Math.round(x - w / 2), dy = Math.round(y - h);

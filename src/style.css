@@ -13,7 +13,7 @@ body { display: flex; align-items: center; justify-content: center; }
 .heart.empty { background: #3b3b4a; }
 .gifts { color: var(--gold); }
 .dust { color: #ff9cf0; }
-.hud-right { position: absolute; right: 1.2em; top: 0.8em; text-align: right; font-size: 1.3em; text-shadow: 0.1em 0.1em 0 #000; }
+.hud-right { position: absolute; right: 1.2em; top: 0.8em; text-align: right; font-size: 1.3em; text-shadow: 0.1em 0.1em 0 #000; font-variant-numeric: tabular-nums; }
 .tickets { position: absolute; left: 50%; top: 0.6em; transform: translateX(-50%); display: flex; flex-direction: column; gap: 0.3em; width: 15em; }
 .ticket { background: var(--ink); color: var(--panel); padding: 0.25em 0.5em; font-size: 0.75em; }
 .ticket-row { display: flex; justify-content: space-between; gap: 0.5em; }

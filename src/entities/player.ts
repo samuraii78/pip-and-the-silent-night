@@ -7,15 +7,17 @@ import { zapperOn } from '../world/level';
 import { drawSprite, sprite } from '../engine/sprites';
 import type { Game } from '../game/game';
 
-const RUN_MAX = 2.1;
-const ACCEL_GROUND = 0.35;
-const ACCEL_ICE = 0.06;
-const ACCEL_AIR = 0.22;
-const FRICTION_GROUND = 0.3;
+// Tuned for a crisp, classic 2D feel: near-instant start/stop on normal ground,
+// slippery only on ice. Top speed ~108 px/s (6.7 tiles/s), jump ~3.2 tiles high.
+const RUN_MAX = 1.8;
+const ACCEL_GROUND = 0.6;
+const ACCEL_ICE = 0.05;
+const ACCEL_AIR = 0.3;
+const FRICTION_GROUND = 0.9;
 const FRICTION_ICE = 0.02;
-const JUMP_V = -5.9;
-const DOUBLE_JUMP_V = -5.3;
-const SPRING_V = -8.6;
+const JUMP_V = -5.6;
+const DOUBLE_JUMP_V = -5.0;
+const SPRING_V = -8.3;
 const CLIMB_V = 1.4;
 const COYOTE = 6;
 const BUFFER = 6;
@@ -35,6 +37,7 @@ export class Player extends Entity {
   lastSafe = { x: 0, y: 0 };
   hazardCd = 0;
   standingOn: Platform | null = null;
+  private stride = 0;
 
   constructor(x: number, y: number) { super(x, y); this.lastSafe = { x, y }; }
 
@@ -94,6 +97,7 @@ export class Player extends Entity {
     if (this.standingOn) { this.x += this.standingOn.dx; }
 
     const res = moveBody(this, lv, { forPlayer: true, dropThrough: this.climbing });
+    if (this.onGround || res.landed) this.stride += Math.abs(this.vx); else this.stride = 0;
     this.onIce = res.landed && tileDef(res.groundTile).ice === true;
     this.standingOn = null;
     if (!this.climbing && this.vy >= 0) this.landOnPlatforms(game);
@@ -219,7 +223,7 @@ export class Player extends Entity {
     let name = 'pip';
     if (this.climbing) name = 'pip_climb';
     else if (!this.onGround) name = 'pip_jump';
-    else if (Math.abs(this.vx) > 0.3) name = (this.t >> 3) % 2 ? 'pip_run1' : 'pip_run2';
+    else if (Math.abs(this.vx) > 0.3) name = Math.floor(this.stride / 6) % 2 ? 'pip_run1' : 'pip_run2';
     drawSprite(ctx, name, this.cx, this.bottom + 1, this.face < 0);
     if (this.swing > 0) {
       const img = sprite('hammer');

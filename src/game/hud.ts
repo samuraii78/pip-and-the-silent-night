@@ -3,9 +3,15 @@
 import type { Game } from './game';
 import type { Ticket } from '../entities/common';
 
+/** mm:ss for the HUD and menus. */
 export function fmtTime(ms: number): string {
-  const m = Math.floor(ms / 60000), s = Math.floor((ms % 60000) / 1000), cs = Math.floor((ms % 1000) / 10);
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+  const m = Math.floor(ms / 60000), s = Math.floor((ms % 60000) / 1000);
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+/** mm:ss.t (tenths) for speedrun boards, where finer resolution matters. */
+export function fmtTimePrecise(ms: number): string {
+  return `${fmtTime(ms)}.${Math.floor((ms % 1000) / 100)}`;
 }
 
 export class Hud {
@@ -56,7 +62,8 @@ export class Hud {
       if (s.has('goggles')) t.push('<span>Goggles</span>');
       this.tools.innerHTML = t.join('');
     }
-    this.timer.textContent = fmtTime(s.level.timeMs);
+    const clock = fmtTime(s.level.timeMs);
+    if (this.timer.textContent !== clock) this.timer.textContent = clock;
     const open = game.entities.filter(e => (e as { kind?: string }).kind === 'ticket' && (e as Ticket).state === 'open') as Ticket[];
     this.tickets.innerHTML = open.slice(0, 2).map(tk => {
       const total = { '1': 60, '2': 45, '3': 30 }[game.level.id] || 60;

@@ -4,7 +4,7 @@ import type { Game } from './game';
 import type { LevelInfo } from '../world/level';
 import { LEVELS } from '../world/level';
 import type { input as Input } from '../engine/input';
-import { fmtTime, escapeHtml } from './hud';
+import { fmtTime, fmtTimePrecise, escapeHtml } from './hud';
 import { fetchScores, fetchTimes, submitScore } from '../api/leaderboard';
 import { line } from './script';
 
@@ -145,7 +145,7 @@ export class Screens {
     this.open('<h1>Nice List</h1><p class="lede">Loading…</p>', () => this.title());
     const [scores, times] = await Promise.all([fetchScores(), fetchTimes()]);
     const row = (e: { initials: string; score: number; totalMs: number; category: string }, i: number) =>
-      `<tr><td>${i + 1}</td><td>${escapeHtml(e.initials)}</td><td class="num">${e.score.toLocaleString()}</td><td class="num">${fmtTime(e.totalMs)}</td><td>${e.category === 'full' ? '100%' : 'Any%'}</td></tr>`;
+      `<tr><td>${i + 1}</td><td>${escapeHtml(e.initials)}</td><td class="num">${e.score.toLocaleString()}</td><td class="num">${fmtTimePrecise(e.totalMs)}</td><td>${e.category === 'full' ? '100%' : 'Any%'}</td></tr>`;
     this.open(`<h1>Nice List</h1>${error ? `<p class="error">${escapeHtml(error)}</p>` : ''}
       <div class="boards">
         <div><h2>High scores</h2><table><tr><th>#</th><th>Elf</th><th>Score</th><th>Time</th><th></th></tr>${scores.slice(0, 10).map(row).join('') || '<tr><td colspan="5">No scores yet. Be the first!</td></tr>'}</table></div>

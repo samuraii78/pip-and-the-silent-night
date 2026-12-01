@@ -71,9 +71,9 @@ class Snowman extends Enemy {
     super.update(game);
     this.physics(game);
     this.face = game.player.cx < this.cx ? -1 : 1;
-    if (this.t % 130 === 0 && Math.abs(game.player.cx - this.cx) < 170 && Math.abs(game.player.cy - this.cy) < 100) {
+    if (this.t % 160 === 0 && Math.abs(game.player.cx - this.cx) < 170 && Math.abs(game.player.cy - this.cy) < 100) {
       const dx = game.player.cx - this.cx;
-      game.spawn(new Snowball(this.cx, this.y + 2, dx / 55, -4));
+      game.spawn(new Snowball(this.cx, this.y + 2, dx / 70, -3.6));
     }
   }
 }
@@ -94,7 +94,7 @@ class Nutcracker extends Enemy {
   constructor(x: number, y: number) { super(x + 2, y + 2); this.w = 12; this.h = 14; this.hp = 2; this.table = { hammer: 2, swatter: 2, torch: 1, stomp: 2, bomb: 2, trap: 3, sled: 2 }; this.dustDrop = 4; this.face = -1; }
   update(game: Game): void {
     super.update(game);
-    this.vx = this.face * 0.6;
+    this.vx = this.face * 0.4;
     const r = this.physics(game);
     if (r.hitWallX || (this.onGround && !this.floorAhead(game))) this.face *= -1;
   }
@@ -108,7 +108,7 @@ class GlitchBug extends Enemy {
   }
   update(game: Game): void {
     super.update(game);
-    this.vx = this.face * (this.small ? 1.2 : 0.9);
+    this.vx = this.face * (this.small ? 0.7 : 0.5);
     const r = this.physics(game);
     if (r.hitWallX || (this.onGround && !this.floorAhead(game))) this.face *= -1;
   }
@@ -134,10 +134,10 @@ class Bat extends Enemy {
   constructor(x: number, y: number) { super(x, y + 4); this.w = 14; this.h = 8; this.ox = x; this.oy = y + 4; }
   update(game: Game): void {
     super.update(game);
-    this.x = this.ox + Math.sin(this.t / 40) * 30;
+    this.x = this.ox + Math.sin(this.t / 70) * 30;
     const dive = Math.abs(game.player.cx - this.cx) < 24 && game.player.y > this.y ? 18 : 0;
-    this.y = this.oy + Math.sin(this.t / 15) * 6 + dive;
-    this.face = Math.cos(this.t / 40) > 0 ? 1 : -1;
+    this.y = this.oy + Math.sin(this.t / 25) * 6 + dive;
+    this.face = Math.cos(this.t / 70) > 0 ? 1 : -1;
   }
   draw(ctx: CanvasRenderingContext2D): void { if (this.flash > 0 && this.flash % 2) return; drawSprite(ctx, 'bat', this.cx, this.bottom + 2); }
 }
@@ -149,7 +149,7 @@ class Phantom extends Enemy {
     super.update(game);
     const dx = game.player.cx - this.cx, dy = game.player.cy - this.cy;
     const d = Math.hypot(dx, dy) || 1;
-    if (d < 180) { this.x += (dx / d) * 0.45; this.y += (dy / d) * 0.45; }
+    if (d < 180) { this.x += (dx / d) * 0.3; this.y += (dy / d) * 0.3; }
     this.face = dx < 0 ? -1 : 1;
   }
   draw(ctx: CanvasRenderingContext2D, game: Game): void {
@@ -167,7 +167,7 @@ class Imp extends Enemy {
     this.physics(game);
     if (this.onGround) {
       this.vx *= 0.8;
-      if (this.t % 70 === 0 && Math.abs(game.player.cx - this.cx) < 150) { this.face = game.player.cx < this.cx ? -1 : 1; this.vy = -4.5; this.vx = this.face * 1.6; }
+      if (this.t % 90 === 0 && Math.abs(game.player.cx - this.cx) < 150) { this.face = game.player.cx < this.cx ? -1 : 1; this.vy = -4.2; this.vx = this.face * 1.1; }
     }
   }
 }
@@ -180,7 +180,7 @@ class YetiCub extends Enemy {
     super.update(game);
     const seen = Math.abs(game.player.cy - this.cy) < 24 && Math.abs(game.player.cx - this.cx) < 130;
     if (this.charge === 0 && seen && this.t % 30 === 0) { this.charge = 70; this.face = game.player.cx < this.cx ? -1 : 1; }
-    if (this.charge > 0) { this.charge--; this.vx = this.face * 2; } else this.vx *= 0.9;
+    if (this.charge > 0) { this.charge--; this.vx = this.face * 1.4; } else this.vx *= 0.9;
     const r = this.physics(game);
     if (r.hitWallX) { this.charge = 0; this.invuln = 0; this.face *= -1; game.shake = 4; }
   }
@@ -208,7 +208,7 @@ class PhishingElf extends Enemy {
     }
     if (this.unmasked) {
       this.face = game.player.cx < this.cx ? -1 : 1;
-      this.vx = this.face * 0.9;
+      this.vx = this.face * 0.6;
     }
   }
   damage(game: Game, src: DamageSource, amount: number): boolean { if (!this.unmasked) return false; return super.damage(game, src, amount); }
@@ -275,8 +275,8 @@ export class Boss extends Enemy {
     this.timer++;
     this.face = game.player.cx < this.cx ? -1 : 1;
     if (this.onGround) {
-      this.vx = this.face * (this.levelId === '2' ? 1.3 : 0.7);
-      if (this.timer % 150 === 0) { this.vy = -6.5; this.vx = this.face * 2; }
+      this.vx = this.face * (this.levelId === '2' ? 0.9 : 0.45);
+      if (this.timer % 180 === 0) { this.vy = -6.2; this.vx = this.face * 1.4; }
       if (this.timer % 110 === 55) game.spawn(new Snowball(this.cx, this.y + 4, (game.player.cx - this.cx) / 50, -4.5));
     }
     this.physics(game);

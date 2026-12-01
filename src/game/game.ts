@@ -259,7 +259,7 @@ export class Game {
   }
 
   private followCamera(): void {
-    const tx = this.clampCamX(this.player.cx - VIEW_W / 2 + this.player.face * 24);
+    const tx = this.clampCamX(this.player.cx - VIEW_W / 2 + this.player.face * 12);
     const ty = this.clampCamY(this.player.cy - VIEW_H / 2 - 8);
     this.camX += (tx - this.camX) * 0.12;
     this.camY += (ty - this.camY) * 0.12;
