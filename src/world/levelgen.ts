@@ -90,7 +90,8 @@ function carveMaze(g: string[][], spec: any, variant: number) {
   for (let cy = 0; cy < CH; cy++) for (let cx = 0; cx < CW; cx++) {
     fill(g, ['.', X(cx), r0(cy), Wd(cx), 2]);
     if (crawl[cy][cx] && Wd(cx) > 2) fill(g, ['=', X(cx) + 1, r0(cy), Wd(cx) - 2, 1]);
-    if (Wd(cx) > 3 && R() < 0.3) fill(g, ['=', X(cx) + 1 + Math.floor(R() * (Wd(cx) - 2)), r0(cy) + 1]);
+    // Floor bump; never under a crawlspace ceiling, which would wall the cell off (same RNG draws either way).
+    if (Wd(cx) > 3 && R() < 0.3) { const bx = X(cx) + 1 + Math.floor(R() * (Wd(cx) - 2)); if (!crawl[cy][cx]) fill(g, ['=', bx, r0(cy) + 1]); }
     if (spec.ice) fill(g, ['~', X(cx), r0(cy) + 2, Wd(cx), 1]);
     if (east[cy][cx] && cx < CW - 1) { if (R() < 0.2) fill(g, ['.', X(cx) + Wd(cx), r0(cy) + 1]); else fill(g, ['.', X(cx) + Wd(cx), r0(cy), 1, 2]); }
   }
