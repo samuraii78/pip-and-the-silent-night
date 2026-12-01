@@ -179,6 +179,97 @@ export const SCRIPT: Line[] = [
   "tag": "Agency"
  },
  {
+  "id": "L1-QR-04",
+  "who": "Queen Regression",
+  "text": "My nest! Who swatted my nest? Fine. I'll do this the old-fashioned way.",
+  "when": "Boss intro, nest wiped",
+  "tag": "Agency"
+ },
+ {
+  "id": "L1-QR-05",
+  "who": "Queen Regression",
+  "text": "Bricks? On a QUEEN? I'm raising a ticket about this.",
+  "when": "Brick drop lands",
+  "tag": "Agency"
+ },
+ {
+  "id": "L1-OW-01",
+  "who": "Snow Owl",
+  "text": "Hoo goes there? An elf! I freeze the ice for this bridge, and I only trade it for answers.",
+  "when": "Owl, first talk",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L1-OW-02",
+  "who": "Snow Owl",
+  "text": "Three riddles, three planks of ice. Answer wrong and, well... it's snowing. Things fall.",
+  "when": "Owl, first talk",
+  "tag": "Hint"
+ },
+ {
+  "id": "L1-OW-03",
+  "who": "Snow Owl",
+  "text": "Correct! One plank of ice for the clever elf.",
+  "when": "Owl, right answer",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L1-OW-04",
+  "who": "Snow Owl",
+  "text": "Hoo-hoo-hoo, no. Have a snowball, and five seconds to think about it.",
+  "when": "Owl, wrong answer",
+  "tag": "Agency"
+ },
+ {
+  "id": "L1-OW-05",
+  "who": "Snow Owl",
+  "text": "Three for three! Your bridge is served. Mind the spikes, they're not riddles, they're just spikes.",
+  "when": "Owl, solved",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L1-OW-06",
+  "who": "Snow Owl",
+  "text": "The bridge is yours. I'm off duty. Owls need their beauty sleep too.",
+  "when": "Owl, talk after solving",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L1-OW-07",
+  "who": "Snow Owl",
+  "text": "Ooh, you're almost as wise as me. Almost.",
+  "when": "Owl, right answer",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L1-OW-08",
+  "who": "Snow Owl",
+  "text": "Back for more? Here's a fresh one. No peeking at the signs.",
+  "when": "Owl, talk again",
+  "tag": "Hint"
+ },
+ {
+  "id": "L1-ST-01",
+  "who": "Pip",
+  "text": "A shard of a star! Mrs. Claus will want this back on the great tree.",
+  "when": "First star shard",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L1-ST-02",
+  "who": "Pip",
+  "text": "Can't top a tree with part of a star. I need all four shards.",
+  "when": "Tree, shards missing",
+  "tag": "Hint"
+ },
+ {
+  "id": "L1-ST-03",
+  "who": "Narrator",
+  "text": "The star blazes on top of the great pine, and a ribbon of aurora reaches down to lift Pip into the sky.",
+  "when": "Star assembled",
+  "tag": "Christmas"
+ },
+ {
   "id": "L2-FW-01",
   "who": "Frostwhisker",
   "text": "A visitor! First in three hundred years. The bats don't count. They never call.",
