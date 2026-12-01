@@ -86,7 +86,7 @@ export function pip(p: PipPose = {}): Art {
   const a = new Art(PIP_W, PIP_H);
   const by = p.by ?? 0, lean = p.lean ?? 0;
   const feet = p.feet ?? [[-1, 0], [1, 0]];
-  const hands = p.hands ?? [[1, 9], [1, 10]];
+  const hands = p.hands ?? [[1, 7], [1, 7]];
   const hipY = G - 8 + by;
   const bodyTop = G - 17 + by;
   const headCx = X + 1 + lean, headCy = G - 22 + by;
@@ -111,32 +111,32 @@ export function pip(p: PipPose = {}): Art {
   // Arm: an outlined green sleeve from the shoulder to the wrist, a red cuff, then a
   // mitten-shaped hand (palm + thumb) continuing along the arm. Outlines keep the
   // front arm readable against the green tunic.
+  /** Hand position for a shoulder and pose offset, with the arm clamped to ARM_LEN. */
+  const handAt = (sx: number, h: [number, number]): [number, number] => {
+    const ARM_LEN = 7, raw = Math.max(1, Math.hypot(h[0], h[1]));
+    const k = raw > ARM_LEN ? ARM_LEN / raw : 1;
+    return [sx + h[0] * k, shoulderY - 1 + h[1] * k];
+  };
   const arm = (sx: number, h: [number, number], front: boolean) => {
-    const ex = sx + h[0], ey = shoulderY + h[1];
-    const dx = ex - sx, dy = ey - shoulderY;
+    // Arms are short (an elf's hand reaches his hip): clamp every pose to ARM_LEN.
+    const ARM_LEN = 7;
+    let dx = h[0], dy = h[1];
+    const raw = Math.max(1, Math.hypot(dx, dy));
+    if (raw > ARM_LEN) { dx = (dx / raw) * ARM_LEN; dy = (dy / raw) * ARM_LEN; }
+    const sy = shoulderY - 1;
+    const ex = sx + dx, ey = sy + dy;
     const len = Math.max(1, Math.hypot(dx, dy));
     const ux = dx / len, uy = dy / len;
-    const wx = ex - ux * 2.5, wy = ey - uy * 2.5;
-    const sleeve: Ramp = front ? ELF : ['#0a2a22', '#0f5a36', '#177a46', '#2fb44e', '#7ee35c'];
+    const wx = ex - ux * 2, wy = ey - uy * 2;
+    // Sleeve a shade lighter than the tunic with a dark outline, so the arm reads on top of the body.
+    const sleeve: Ramp = front ? ['#0a2a22', '#1b7a46', '#2fb44e', '#6fdc5c', '#c8ff9a'] : ['#0a2a22', '#0f5a36', '#177a46', '#2fb44e', '#7ee35c'];
     const skin: Ramp = front ? SKIN : ['#3e1a26', '#9e4c44', '#cf8668', '#eea07c', '#ffcfa4'];
-    // Striped sleeve (matches his stockings) so the arm reads as one connected limb
-    // against the green tunic, from the shoulder all the way to the hand.
-    void sleeve;
-    a.capsule(sx, shoulderY, wx, wy, 2.1, SNOW, { shade: front ? 'bevel' : 2, ol: true, olColor: front ? '#5a0e22' : '#3a0a18' });
-    const m = a.capsuleMask(sx, shoulderY, wx, wy, 2.1);
-    for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) {
-      if (!m[y * a.w + x]) continue;
-      const along = (x - sx) * ux + (y - shoulderY) * uy;
-      if (Math.floor(along) % 3 === 0) a.set(x, y, front ? RED[2] : RED[1]);
-    }
-    // palm
-    a.ellipse(Math.round(ex), Math.round(ey), 2, 1.8, skin, { shade: 'soft', ol: true });
-    // thumb: on the upper/forward side of the hand
-    const px = -uy, py = ux; // perpendicular
-    const side = py < 0 ? 1 : -1; // pick the perpendicular that points up
-    const tx = Math.round(ex + px * side * 2), ty = Math.round(ey + py * side * 2);
-    a.set(tx, ty, skin[3]);
-    a.set(tx + (ux >= 0 ? 1 : -1), ty, skin[0]);
+    a.capsule(sx, sy, wx, wy, 1.8, sleeve, { shade: front ? 'bevel' : 2, ol: true });
+    // white fur cuff (matches the hat brim), then a mitten hand
+    a.ellipse(Math.round(wx), Math.round(wy), 1.6, 1.6, SNOW, { shade: 'soft', ol: true, olColor: '#2a3550' });
+    a.ellipse(Math.round(ex), Math.round(ey), 1.9, 1.7, skin, { shade: 'soft', ol: true });
+    const side = ux < 0 ? -1 : 1;
+    a.set(Math.round(ex) + side, Math.round(ey) - 2, skin[3]);
   };
 
   // back limbs
@@ -227,7 +227,8 @@ export function pip(p: PipPose = {}): Art {
   else { arm(X - 6, hands[0], true); arm(X + 6, hands[1], true); }
 
   if (p.mug) {
-    const mx = X - 1 + lean + hands[1][0] + 1, my = shoulderY + hands[1][1] - 2;
+    const [hmx, hmy] = handAt(X - 1 + lean, hands[1]);
+    const mx = Math.round(hmx) + 1, my = Math.round(hmy) - 2;
     a.rect(mx, my - 2, 6, 6, RED, { shade: 'bevel' });
     a.rect(mx + 6, my - 1, 2, 3, RED, { shade: 2, ol: true });
     a.line(mx, my - 2, mx + 5, my - 2, WOOD[2]);
@@ -237,7 +238,8 @@ export function pip(p: PipPose = {}): Art {
     a.ellipse(mx + 10, my - 2, 2, 2, ORANGE, { shade: 'soft' });
   }
   if (p.hammer !== undefined) {
-    const hx = X - 1 + lean + hands[1][0], hy = shoulderY + hands[1][1];
+    const [hhx, hhy] = handAt(X - 1 + lean, hands[1]);
+    const hx = Math.round(hhx), hy = Math.round(hhy);
     if (p.swoosh) {
       const [f, t] = p.swoosh;
       for (let d = f; d <= t; d += 3) {
@@ -257,8 +259,8 @@ export function pipFrames(): Record<string, Art> {
   const f: Record<string, Art> = {};
   // idle: breathing + a blink
   f.pip_idle_0 = pip({});
-  f.pip_idle_1 = pip({ by: 0, hands: [[1, 10], [1, 11]], hat: [0, 1] });
-  f.pip_idle_2 = pip({ by: 1, hands: [[1, 10], [1, 11]], hat: [0, 1] });
+  f.pip_idle_1 = pip({ by: 0, hands: [[1, 8], [0, 8]], hat: [0, 1] });
+  f.pip_idle_2 = pip({ by: 1, hands: [[1, 8], [0, 8]], hat: [0, 1] });
   f.pip_idle_3 = pip({ blink: true });
   // run: 8 frames, legs cycling, arms opposite, bob on passing frames
   const runFeet: [number, number][][] = [

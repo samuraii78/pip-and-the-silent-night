@@ -83,9 +83,10 @@ export function grump(p: { by?: number; lean?: number; arms?: 'down' | 'up' | 'f
   a.ellipse(X - 10 - s, G - 4, 8, 4.5, FUR, { shade: 1 });
   a.ellipse(X - 11 - s, G - 1.5, 6, 1.5, FACE, { shade: 2, ol: false });
   // back arm
-  const armB: Record<string, number[]> = { down: [X - 18, 34, X - 24, 52], up: [X - 16, 30, X - 26, 10], forward: [X - 10, 34, X + 4, 46], back: [X - 18, 34, X - 30, 42] };
+  // Shoulders sit on the sides of the body (y≈42), below the head, so arms never come out of the face.
+  const armB: Record<string, number[]> = { down: [X - 17, 42, X - 22, 58], up: [X - 16, 40, X - 26, 20], forward: [X - 12, 42, X + 2, 52], back: [X - 17, 42, X - 30, 50] };
   const ab = armB[p.arms ?? 'down'];
-  a.capsule(ab[0] + lean, ab[1] + by, ab[2] + lean, ab[3] + by, 6, FUR, { shade: 1 });
+  a.capsule(ab[0] + lean, ab[1] + by, ab[2] + lean, ab[3] + by, 5, FUR, { shade: 1 });
   // body
   a.ellipse(X + lean / 2, 44 + by, 22, 22, FUR);
   // shaggy fringe
@@ -126,9 +127,9 @@ export function grump(p: { by?: number; lean?: number; arms?: 'down' | 'up' | 'f
     a.set(fx - 3, fy + 4, '#ffffff'); a.set(fx + 3, fy + 4, '#ffffff');
   }
   // front arm
-  const armF: Record<string, number[]> = { down: [X + 18, 34, X + 22, 54], up: [X + 16, 30, X + 28, 8], forward: [X + 16, 34, X + 32, 42], back: [X + 16, 36, X + 6, 52] };
+  const armF: Record<string, number[]> = { down: [X + 17, 42, X + 22, 58], up: [X + 18, 40, X + 30, 20], forward: [X + 17, 42, X + 32, 48], back: [X + 15, 42, X + 6, 56] };
   const af = armF[p.arms ?? 'down'];
-  a.capsule(af[0] + lean, af[1] + by, af[2] + lean, af[3] + by, 6, FUR);
+  a.capsule(af[0] + lean, af[1] + by, af[2] + lean, af[3] + by, 5, FUR);
   // claws
   for (let i = -1; i <= 1; i++) a.set(af[2] + lean + i * 2, af[3] + by + 6, ICE[2]);
   return a;
@@ -212,7 +213,8 @@ export function baron(p: { step?: number; arm?: 'down' | 'up' | 'shield' | 'poin
   a.line(hx - 5, ht - 16 + tilt, hx - 5, ht - 9 + tilt, COAL[3]);
   // front arm
   const arm = p.arm ?? 'down';
-  const armEnd: Record<string, [number, number]> = { down: [X + 11, 48], up: [X + 10, 18], shield: [X + 14, 42], point: [X + 18, 36] };
+  // 'up' lifts the arm beside his head (not across his face) to throw.
+  const armEnd: Record<string, [number, number]> = { down: [X + 11, 48], up: [X + 16, 22], shield: [X + 14, 42], point: [X + 18, 36] };
   const [ax, ay] = armEnd[arm];
   a.capsule(X + 7, 38 + by, ax, ay + by - (arm === 'down' ? 0 : 2), 2.5, COAT);
   a.ellipse(ax, ay + by + 1, 2.5, 2, SNOW, { shade: 2 });
