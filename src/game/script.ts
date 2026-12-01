@@ -382,6 +382,97 @@ export const SCRIPT: Line[] = [
   "tag": "Story"
  },
  {
+  "id": "L3-BH-08",
+  "who": "Baron Humbug",
+  "text": "Enough! MUTE FIELD: ON. Not one jingle out of you, elf.",
+  "when": "Phase 3",
+  "tag": "Agency"
+ },
+ {
+  "id": "L3-BH-09",
+  "who": "Pip",
+  "text": "Wow. Even my boots are on silent. That's honestly impressive.",
+  "when": "Phase 3",
+  "tag": "Agency"
+ },
+ {
+  "id": "L3-FU-01",
+  "who": "Pip",
+  "text": "A fuse! Still warm. The winch by the moat has three empty slots, so... two more to find.",
+  "when": "First fuse picked up",
+  "tag": "Hint"
+ },
+ {
+  "id": "L3-WN-01",
+  "who": "Pip",
+  "text": "Three fuse slots, all empty. This winch is deader than the Baron's party calendar.",
+  "when": "Winch used without all fuses",
+  "tag": "Hint"
+ },
+ {
+  "id": "L3-WN-02",
+  "who": "Ticket Tess",
+  "text": "Bridge is down! Ground route to the arena is open. Lovely wiring, Pip. Very tidy. Almost suspiciously tidy.",
+  "when": "Drawbridge lowered",
+  "tag": "Agency"
+ },
+ {
+  "id": "L3-CL-01",
+  "who": "Pip",
+  "text": "A keypad made of bells. In a castle that bans bells. Somebody here has a secret hobby.",
+  "when": "First look at the Carol Lock",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L3-CL-02",
+  "who": "Pip",
+  "text": "The tune must be the code. The music box in the great hall might know it.",
+  "when": "Carol Lock before hearing the music box",
+  "tag": "Hint"
+ },
+ {
+  "id": "L3-CL-03",
+  "who": "Baron Humbug",
+  "text": "Who is playing CAROLS in my vault? That lock was IRONIC!",
+  "when": "Carol Lock opened",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L3-CL-04",
+  "who": "Narrator",
+  "text": "The music box plinks out a little carol. Somewhere upstairs, a door hinge hums along.",
+  "when": "Music box played the first time",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L3-FW-01",
+  "who": "Pip",
+  "text": "A firewall. A Security Pass would get me through. Percival sells one. Of course he does.",
+  "when": "Firewall used without the pass",
+  "tag": "Hint"
+ },
+ {
+  "id": "L3-GN-01",
+  "who": "Pip",
+  "text": "Firewall generator: off. Sorry, Baron. Scheduled maintenance.",
+  "when": "Generator switched off",
+  "tag": "Agency"
+ },
+ {
+  "id": "L3-GN-02",
+  "who": "Pip",
+  "text": "The generator panel wants a Security Pass. It's being very firm about it.",
+  "when": "Generator used without the pass",
+  "tag": "Hint"
+ },
+ {
+  "id": "L3-BT-01",
+  "who": "Pip",
+  "text": "The Baron hates bells. I'll save this one for when he's watching.",
+  "when": "Bell tower hit before the fight",
+  "tag": "Hint"
+ },
+ {
   "id": "FN-01",
   "who": "Santa",
   "text": "Ho ho— ow, my back. Pip! Splendid work.",
