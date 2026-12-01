@@ -4,7 +4,7 @@ import { makeTmpDir, removeDir } from './helpers/tmpdir.mjs';
 // @ts-expect-error plain JS module
 import { createApp, openStore, checkShape, signToken, verifyToken } from '../server/index.mjs';
 // @ts-expect-error plain JS module
-import { maxRunScore } from '../server/rules.mjs';
+import { maxRunScore, maxLevelScore, BONUS_DUST_PER_LEVEL } from '../server/rules.mjs';
 // @ts-expect-error plain JS module
 import { RateLimiter } from '../server/ratelimit.mjs';
 
@@ -35,6 +35,10 @@ describe('submission shape', () => {
   });
   it('requires 100% runs to finish', () => {
     expect(checkShape({ ...run, category: 'full', splits: { '1': 100_000 }, totalMs: 100_000 })?.code).toBe('category');
+  });
+  it('ceiling includes every bonus round paying out once per level', () => {
+    expect(BONUS_DUST_PER_LEVEL).toBe(260);
+    expect(maxLevelScore('1', 120_000)).toBeGreaterThanOrEqual(8 * 500 + 4 * 1000 + 3000 + 2000 + 260 * 10);
   });
   it('ceiling grows with time saved under par', () => {
     expect(maxRunScore({ '1': 40_000 })).toBeGreaterThan(maxRunScore({ '1': 119_000 }));

@@ -81,7 +81,7 @@ button:focus-visible { outline: 0.15em solid #fff; }
 .detail h2 { margin: 0; font-size: 0.95em; }
 .panel .status { font-size: 0.75em; margin: 0; color: var(--muted); min-height: 1em; }
 .panel .status.error { color: #ff8fa0; }
-.vsbest { font-size: 0.6em; }
+.vsbest { font-size: 0.7em; margin-top: 0.1em; text-shadow: 0.12em 0.12em 0 #000, 0 0 0.3em #000; }
 .vsbest.ahead { color: #4ee07a; }
 .vsbest.behind { color: #ff7a8a; }
 
