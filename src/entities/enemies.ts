@@ -6,6 +6,7 @@ import { moveBody, GRAVITY } from '../engine/physics';
 import { TILE } from '../world/tiles';
 import type { Game } from '../game/game';
 import { line } from '../game/script';
+import * as FEEL from '../engine/feel';
 
 /** Damage each source deals, from the design (03 · Enemies). 0 = immune. */
 export type DamageTable = Partial<Record<DamageSource, number>>;
@@ -17,6 +18,31 @@ export abstract class Enemy extends Entity {
   table: DamageTable = { hammer: 1, swatter: 1, torch: 1, stomp: 1, bomb: 2, trap: 3, sled: 2 };
   dustDrop = 2;
   flash = 0;
+  // ---- generic hit reaction (engine/feel.ts), applied by the game for every enemy, bosses included ----
+  /** White-flash frames left (drawn by Game.render around draw()). */
+  hitFlash = 0;
+  /** Knockback speed (units/frame) applied on top of the enemy's own movement, decaying. */
+  knockVx = 0;
+  /** Squash amount (0 = none), eased back to 0. */
+  squash = 0;
+  /** Anchored enemies flash and squash but don't get knocked back (bosses by default). */
+  anchored = false;
+  private popped = false;
+
+  constructor(x: number, y: number) {
+    super(x, y);
+    // Wrap whatever damage() the subclass defines (the level bosses override it completely)
+    // so every real hit (HP went down) gets the same flash, knockback, particles and hit-stop.
+    const own = this.damage;
+    this.damage = (game: Game, src: DamageSource, amount: number): boolean => {
+      const before = this.hp;
+      const ok = own.call(this, game, src, amount);
+      if (ok && (this.hp < before || this.dead)) this.hitReact(game, src);
+      return ok;
+    };
+  }
+
+  get isBoss(): boolean { return (this as { kind?: string }).kind === 'boss'; }
 
   damage(game: Game, src: DamageSource, amount: number): boolean {
     const dmg = (this.table[src] ?? 0) * amount;
@@ -29,12 +55,49 @@ export abstract class Enemy extends Entity {
     return true;
   }
 
+  /** Flash, knockback away from Pip, squash, hit particles and hit-stop. */
+  hitReact(game: Game, src: DamageSource): void {
+    const away = game.player && game.player.cx > this.cx ? -1 : 1;
+    this.hitFlash = FEEL.ENEMY_FLASH;
+    this.squash = src === 'stomp' ? FEEL.ENEMY_SQUASH * 1.4 : FEEL.ENEMY_SQUASH;
+    if (!this.anchored && !this.isBoss && src !== 'stomp' && src !== 'trap') this.knockVx = away * FEEL.ENEMY_KNOCK;
+    game.sparks(this.cx - away * this.w * 0.3, this.cy, away, src === 'torch' ? '#ff8a1f' : '#ffffff', 7);
+    const melee = src === 'hammer' || src === 'swatter';
+    game.hitStop(this.isBoss ? FEEL.HITSTOP_BOSS_HIT : melee ? FEEL.HITSTOP_HAMMER : src === 'stomp' ? FEEL.HITSTOP_STOMP : FEEL.HITSTOP_OTHER);
+    if (this.dead) this.deathPop(game);
+  }
+
+  /** Death pop: a ring of particles and a white puff (bosses: a long hit-stop and a big shake). */
+  deathPop(game: Game): void {
+    if (this.popped) return;
+    this.popped = true;
+    game.pop(this.cx, this.cy, this.isBoss ? 2 : 1);
+    if (this.isBoss) { game.hitStop(FEEL.HITSTOP_BOSS_KILL); game.shake = Math.max(game.shake, 24); }
+    else { game.hitStop(FEEL.HITSTOP_KILL); game.shake = Math.max(game.shake, 3); }
+  }
+
+  /** Runs every frame from the game (even when the subclass overrides update), freeze or not. */
+  tickFeel(game: Game): void {
+    if (this.hitFlash > 0) this.hitFlash--;
+    if (this.squash > 0) this.squash = Math.max(0, this.squash - 0.035);
+    if (this.knockVx !== 0) {
+      const vx = this.vx, vy = this.vy, og = this.onGround;
+      this.vx = this.knockVx; this.vy = 0;
+      moveBody(this, game.level);
+      this.vx = vx; this.vy = vy; this.onGround = og;
+      this.knockVx *= FEEL.ENEMY_KNOCK_DECAY;
+      if (Math.abs(this.knockVx) < 0.1) this.knockVx = 0;
+    }
+  }
+
   die(game: Game, _src: DamageSource): void {
     this.dead = true;
     game.state.level.enemies++;
     game.state.addScore(100);
     game.state.addDust(this.dustDrop);
     game.burst(this.cx, this.cy, '#ff9cf0', 10);
+    // Bosses: set the long hit-stop before their die() opens the outro dialogue (which waits for it).
+    this.deathPop(game);
   }
 
   /** Gravity plus tile collision. */
@@ -56,7 +119,7 @@ export abstract class Enemy extends Entity {
   }
 
   draw(ctx: CanvasRenderingContext2D, game: Game): void {
-    if (this.flash > 0 && this.flash % 2) return;
+    // (The hit flash is drawn white by Game.render; no flicker here.)
     drawSprite(ctx, this.spriteName, this.cx, this.bottom + 1, this.face < 0 !== this.flipDefault());
     void game;
   }
