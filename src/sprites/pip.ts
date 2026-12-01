@@ -278,7 +278,7 @@ export function pipFrames(): Record<string, Art> {
   f.pip_rise = pip({ by: -1, pose: P([-100, 20], [120, 10], [30, 70], [-10, 40]), hat: [0, 3], mouth: 'open' });
   f.pip_apex = pip({ by: -1, pose: P([-80, 20], [100, 20], [25, 60], [-15, 50]), hat: [0, 1], mouth: 'o' });
   f.pip_fall = pip({ by: -1, pose: P([-120, -20], [130, 20], [15, 30], [-20, 40]), hat: [1, -2], mouth: 'o' });
-  f.pip_land = pip({ by: 3, pose: P([40, 30], [-40, 30], [35, 70], [-30, 60]), hat: [1, 3], blink: true });
+  f.pip_land = pip({ by: 3, pose: P([40, 30], [-40, 30], [45, 95], [-35, 85]), hat: [1, 3], blink: true });
   f.pip_jump = f.pip_rise;
   // climb: from behind, alternating hands/feet
   f.pip_climb_0 = pip({ back: true, hands: [[-1, -7], [1, 1]], feet: [[0, -2], [0, 0]] });
