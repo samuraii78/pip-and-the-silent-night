@@ -14,7 +14,7 @@ import type { Game } from '../../game/game';
 import { line } from '../../game/script';
 import { l3, ARENA } from './state';
 
-const COAL_G = 0.15;
+const COAL_G = 0.1;
 const GLINT_CYCLE = 260;
 const GLINT_LEN = 70;
 
@@ -36,6 +36,8 @@ export class Baron extends Enemy {
   private leaping = false;
   private toastCd = 0;
   private imps: Entity[] = [];
+  /** Current wind-up pose, drawn so every attack is telegraphed. */
+  windup: '' | 'coal' | 'ticket' | 'crouch' = '';
 
   constructor(x: number, y: number) {
     super(x, y);
@@ -82,26 +84,37 @@ export class Baron extends Enemy {
         else if (want !== this.face) { this.face = want; this.turnCd = 55; }
       } else this.face = want;
     }
-    const speed = this.phase === 1 ? 0.6 : this.phase === 2 ? 0.75 : 1.0;
+    // Pace matches the slowed-down M0 tuning (boss walk ~0.45, leap vx <= 1.4), and every
+    // attack has a wind-up he stands still for: coal held overhead, a crouch before a leap.
+    const speed = this.phase === 1 ? 0.45 : this.phase === 2 ? 0.5 : 0.6;
     const c = this.timer;
+    this.windup = '';
     if (this.onGround && engaged) {
       if (this.phase === 1) {
-        const cyc = c % 210;
-        this.vx = cyc >= 60 && cyc < 125 ? 0 : this.face * speed;
-        if (cyc === 70 || cyc === 88 || cyc === 106) this.throwCoal(game, (cyc - 70) / 18);
-        if (cyc === 165) this.leap(game, -6.5);
+        const cyc = c % 270;
+        this.vx = (cyc >= 60 && cyc < 150) || (cyc >= 190 && cyc < 215) ? 0 : this.face * speed;
+        if (cyc >= 60 && cyc < 136) this.windup = 'coal';
+        if (cyc === 90 || cyc === 112 || cyc === 134) this.throwCoal(game, (cyc - 90) / 22);
+        if (cyc >= 190 && cyc < 215) this.windup = 'crouch';
+        if (cyc === 215) this.leap(game, -6.2);
       } else if (this.phase === 2) {
-        const cyc = c % 230;
-        this.vx = (cyc >= 40 && cyc < 110) ? 0 : this.face * speed;
-        if (cyc === 50 || cyc === 95) this.throwTicket(game);
-        if (cyc === 145) this.throwCoal(game, 1);
-        if (cyc === 190) this.leap(game, -6.5);
+        const cyc = c % 300;
+        this.vx = (cyc >= 40 && cyc < 140) || (cyc >= 170 && cyc < 200) || (cyc >= 235 && cyc < 260) ? 0 : this.face * speed;
+        if ((cyc >= 40 && cyc < 70) || (cyc >= 95 && cyc < 125)) this.windup = 'ticket';
+        if (cyc === 70 || cyc === 125) this.throwTicket(game);
+        if (cyc >= 170 && cyc < 200) this.windup = 'coal';
+        if (cyc === 200) this.throwCoal(game, 1);
+        if (cyc >= 235 && cyc < 260) this.windup = 'crouch';
+        if (cyc === 260) this.leap(game, -6.2);
       } else {
-        const cyc = c % 170;
-        this.vx = cyc >= 30 && cyc < 80 ? 0 : this.face * speed;
-        if (cyc === 40 || cyc === 52 || cyc === 64) this.throwCoal(game, (cyc - 40) / 12);
-        if (cyc === 100) this.throwTicket(game);
-        if (cyc === 130) this.leap(game, -7);
+        const cyc = c % 240;
+        this.vx = (cyc >= 30 && cyc < 105) || (cyc >= 120 && cyc < 145) || (cyc >= 165 && cyc < 185) ? 0 : this.face * speed;
+        if (cyc >= 30 && cyc < 100) this.windup = 'coal';
+        if (cyc === 60 || cyc === 80 || cyc === 100) this.throwCoal(game, (cyc - 60) / 20);
+        if (cyc >= 120 && cyc < 145) this.windup = 'ticket';
+        if (cyc === 145) this.throwTicket(game);
+        if (cyc >= 165 && cyc < 185) this.windup = 'crouch';
+        if (cyc === 185) this.leap(game, -6.6);
       }
     } else if (this.onGround) this.vx *= 0.8;
     this.move(game);
@@ -134,7 +147,7 @@ export class Baron extends Enemy {
 
   private leap(game: Game, vy: number): void {
     this.vy = vy;
-    this.vx = Math.max(-2.6, Math.min(2.6, (game.player.cx - this.cx) / 42));
+    this.vx = Math.max(-1.4, Math.min(1.4, (game.player.cx - this.cx) / 60));
     this.onGround = false;
     this.leaping = true;
     game.sfx('spring');
@@ -144,7 +157,7 @@ export class Baron extends Enemy {
   private throwCoal(game: Game, k: number): void {
     const x0 = this.cx + this.face * 10, y0 = this.y + 6;
     const tx = game.player.cx + (k - 1) * 18 * this.face, ty = game.player.bottom - 4;
-    const T = 44 + k * 8;
+    const T = 58 + k * 10;
     game.spawn(new CoalLump(x0, y0, (tx - x0) / T, (ty - y0 - 0.5 * COAL_G * T * T) / T));
   }
 
@@ -152,7 +165,7 @@ export class Baron extends Enemy {
     const live = game.entities.filter(e => e instanceof TicketBomb && !e.dead).length;
     if (live >= (this.phase === 3 ? 2 : 3)) return;
     const tx = (ARENA.x0 + 1 + Math.random() * (ARENA.x1 - ARENA.x0 - 2)) * TILE;
-    const T = 50;
+    const T = 64;
     game.spawn(new TicketBomb(this.cx, this.y, (tx - this.cx) / T));
     game.sfx('talk');
   }
@@ -243,8 +256,18 @@ export class Baron extends Enemy {
         ctx.beginPath(); ctx.arc(this.cx, this.cy, r, 0, Math.PI * 2); ctx.stroke();
       }
     }
+    const crouch = this.windup === 'crouch' ? 3 : 0;
     if (!(this.flash > 0 && this.flash % 2)) {
-      drawSprite(ctx, 'baron', this.cx, this.bottom + 1 + (this.stun > 0 ? 1 : 0), flip, 2);
+      drawSprite(ctx, 'baron', this.cx, this.bottom + 1 + crouch + (this.stun > 0 ? 1 : 0), flip, 2);
+      if (this.windup === 'coal' || this.windup === 'ticket') {
+        // The next throw, held up over his hat.
+        const hx = Math.round(this.cx + this.face * 6), hy = top - 4 + ((game.frame >> 3) % 2);
+        if (this.windup === 'coal') {
+          ctx.fillStyle = '#2a2a33'; ctx.fillRect(hx - 3, hy - 3, 6, 6);
+          ctx.fillStyle = (game.frame >> 2) % 2 ? '#ff6a00' : '#ffb000'; ctx.fillRect(hx - 1, hy - 1, 2, 2);
+        } else drawSprite(ctx, 'ticket', hx, hy + 4);
+      }
+      if (crouch && (game.frame >> 2) % 2) { ctx.fillStyle = '#9a9a9a'; ctx.fillRect(Math.round(this.x) - 2, Math.round(this.bottom) - 1, 3, 1); ctx.fillRect(Math.round(this.x + this.w) - 1, Math.round(this.bottom) - 1, 3, 1); }
       if (this.shielded) {
         const sx = this.face > 0 ? Math.round(this.x + this.w - 2) : Math.round(this.x - 6);
         ctx.fillStyle = '#2a2a33'; ctx.fillRect(sx, top + 10, 8, 20);
@@ -314,12 +337,12 @@ export class TicketBomb extends Entity {
   layer = 2;
   fuse = 300;
   landed = false;
-  constructor(x: number, y: number, vx: number) { super(x - 6, y); this.w = 12; this.h = 10; this.vx = vx; this.vy = -4.2; }
+  constructor(x: number, y: number, vx: number) { super(x - 6, y); this.w = 12; this.h = 10; this.vx = vx; this.vy = -4.4; }
   update(game: Game): void {
     this.t++;
     if (game.freeze > 0) return;
     if (!this.landed) {
-      this.vy = Math.min(5, this.vy + 0.17);
+      this.vy = Math.min(5, this.vy + 0.14);
       const r = moveBody(this, game.level);
       const minX = ARENA.x0 * TILE, maxX = (ARENA.x1 + 1) * TILE - this.w;
       this.x = Math.max(minX, Math.min(maxX, this.x));

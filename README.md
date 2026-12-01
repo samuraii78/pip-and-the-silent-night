@@ -29,6 +29,8 @@ Open http://localhost:5420. `npm run dev` starts both the game (Vite, port 5420)
 
 Arrows or WASD move · Z or Space jump (twice with Jingle Boots) · X hammer (Down + X smashes the floor) · C cocoa torch · V gadget · E talk / use · Esc pause.
 
+Humbug Keep firewalls: stand next to one with the Security Pass and press E. The Carol Lock bell keypad also takes 1–5 (or ←/→ and Enter, or the mouse); Esc leaves it.
+
 ## Scripts
 
 | Command | |

@@ -42,7 +42,7 @@ export class KeepCage extends SantaCage {
   draw(ctx: CanvasRenderingContext2D, game: Game): void {
     const k = this.open / OPEN_FRAMES;
     const hop = k >= 1 ? Math.abs(Math.sin(game.frame / 9)) * 4 : 0;
-    drawSprite(ctx, 'santa', this.cx, this.bottom - Math.round(hop));
+    drawSprite(ctx, 'santa', this.cx, this.bottom - Math.round(hop), game.player.cx < this.cx);
     const x = Math.round(this.x), y = Math.round(this.y);
     if (k < 1) {
       // Bars lift up out of the floor once the Baron is beaten.

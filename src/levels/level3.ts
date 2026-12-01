@@ -6,6 +6,7 @@
 //  - Finale: the cage opens once the Baron is down; touching it closes the P1 ticket and wins
 // Everything lives in ./l3; this file only wires it into the registry and the level init.
 import { registerEntity } from '../entities/entity';
+import { Npc } from '../entities/common';
 import { levelInits, type Game } from '../game/game';
 import { TILE } from '../world/tiles';
 import type { Sfx } from '../engine/audio';
@@ -24,6 +25,20 @@ registerEntity('%', (x, y) => new Fuse(x, y), '3');
 // 'p' on the ramparts is the Carol Lock keypad; the one by the moat is the winch.
 registerEntity('p', (x, y) => (y < 8 * TILE ? new CarolStation(x, y) : new WinchStation(x, y)), '3');
 registerEntity('@', (x, y) => new KeepCage(x, y), '3');
+
+/**
+ * Percival ('2' at 62,11) stands on top of the store stall ('$' at 63,11), so E found him
+ * first and the store was unreachable. In the Keep, talking to him opens the store instead.
+ * TODO once the economy PR merges: call openStore(game, '3') from src/game/store.ts here.
+ */
+class Percival extends Npc {
+  constructor(x: number, y: number) { super(x, y, 'penguin', ['L3-PE-01'], ['L3-PE-01']); }
+  onUse(game: Game): void {
+    const store = game.entities.find(e => (e as { kind?: string }).kind === 'store' && !e.dead);
+    if (store?.onUse) store.onUse(game); else super.onUse(game);
+  }
+}
+registerEntity('2', (x, y) => new Percival(x, y), '3');
 
 /** The music box sits on the great-hall floor, between the second Phishing Elf and the updraft. */
 const MUSIC_BOX: [number, number] = [40, 11];
