@@ -75,6 +75,15 @@ export function queen(pose: { step?: number; lay?: number; stun?: boolean; sleep
 
 // ---------------- Grump Yeti ----------------
 const FACE: Ramp = ['#14306a', '#2a6ab8', '#4aa0e8', '#8ad6ff', '#e4faff'];
+function yetiArm(a: Art, arm: number[], lean: number, by: number, near: boolean) {
+  const [x0, y0, x1, y1] = arm;
+  // near arm: full light + outline. far arm: shadowed, no outline, sits behind the body.
+  a.capsule(x0 + lean, y0 + by, x1 + lean, y1 + by, near ? 5 : 4.5, FUR, near ? { ol: true } : { shade: 2, ol: false });
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1;
+  const cx = x1 + lean + (dx / L) * 5, cy = y1 + by + (dy / L) * 5;
+  for (let i = -1; i <= 1; i++) { a.set(Math.round(cx + i * 2), Math.round(cy), ICE[near ? 3 : 1]); a.set(Math.round(cx + i * 2), Math.round(cy + 1), ICE[near ? 1 : 0]); }
+}
+
 export function grump(p: { by?: number; lean?: number; arms?: 'down' | 'up' | 'forward' | 'back'; face?: 'grump' | 'roar' | 'stun' | 'sleep' | 'grit'; step?: number }): Art {
   const a = new Art(84, 76), G = 74, X = 42;
   const by = p.by ?? 0, lean = p.lean ?? 0, step = p.step ?? 0;
@@ -82,11 +91,17 @@ export function grump(p: { by?: number; lean?: number; arms?: 'down' | 'up' | 'f
   // feet
   a.ellipse(X - 10 - s, G - 4, 8, 4.5, FUR, { shade: 1 });
   a.ellipse(X - 11 - s, G - 1.5, 6, 1.5, FACE, { shade: 2, ol: false });
-  // back arm
-  // Shoulders sit on the sides of the body (y≈42), below the head, so arms never come out of the face.
-  const armB: Record<string, number[]> = { down: [X - 17, 42, X - 22, 58], up: [X - 16, 40, X - 26, 20], forward: [X - 12, 42, X + 2, 52], back: [X - 17, 42, X - 30, 50] };
-  const ab = armB[p.arms ?? 'down'];
-  a.capsule(ab[0] + lean, ab[1] + by, ab[2] + lean, ab[3] + by, 5, FUR, { shade: 1 });
+  // Arms: the Yeti is drawn facing the viewer, so one arm hangs from each side of the
+  // round body (shoulders at the body's left and right edges, below the head), the near (right)
+  // arm on top with an outline, the far (left) arm shadowed behind the body, ending in claws. Poses move the hands, never across the face.
+  const ARMS: Record<string, [number[], number[]]> = {
+    down: [[X - 16, 40, X - 25, 60], [X + 19, 40, X + 25, 60]],
+    up: [[X - 16, 38, X - 30, 16], [X + 19, 38, X + 30, 16]],
+    forward: [[X - 16, 40, X - 26, 56], [X + 19, 40, X + 34, 48]],
+    back: [[X - 16, 40, X - 32, 50], [X + 19, 40, X + 22, 60]]
+  };
+  // far arm (viewer's left) first, so the body overlaps its shoulder
+  yetiArm(a, ARMS[p.arms ?? 'down'][0], lean, by, false);
   // body
   a.ellipse(X + lean / 2, 44 + by, 22, 22, FUR);
   // shaggy fringe
@@ -126,12 +141,8 @@ export function grump(p: { by?: number; lean?: number; arms?: 'down' | 'up' | 'f
     a.line(fx - 4, fy + 5, fx + 4, fy + 5, FACE[0]); a.set(fx - 5, fy + 6, FACE[0]); a.set(fx + 5, fy + 6, FACE[0]);
     a.set(fx - 3, fy + 4, '#ffffff'); a.set(fx + 3, fy + 4, '#ffffff');
   }
-  // front arm
-  const armF: Record<string, number[]> = { down: [X + 17, 42, X + 22, 58], up: [X + 18, 40, X + 30, 20], forward: [X + 17, 42, X + 32, 48], back: [X + 15, 42, X + 6, 56] };
-  const af = armF[p.arms ?? 'down'];
-  a.capsule(af[0] + lean, af[1] + by, af[2] + lean, af[3] + by, 5, FUR);
-  // claws
-  for (let i = -1; i <= 1; i++) a.set(af[2] + lean + i * 2, af[3] + by + 6, ICE[2]);
+  // near arm (viewer's right) drawn last, over the body
+  yetiArm(a, ARMS[p.arms ?? 'down'][1], lean, by, true);
   return a;
 }
 
@@ -151,9 +162,9 @@ export function baron(p: { step?: number; arm?: 'down' | 'up' | 'shield' | 'poin
   const X = 34;
   // coat tails (behind)
   a.poly([X - 8, 40 + by, X - 2, 40 + by, X - 6, 56 + by, X - 14, 55 + by], COAT, { shade: 1 });
-  // back arm
-  a.capsule(X - 7, 38 + by, X - 11, 49 + by, 2.4, COAT, { shade: 1 });
-  a.ellipse(X - 11, 51 + by, 2.5, 2.5, SKIN_B, { shade: 1 });
+  // far arm (viewer's left): in shadow, no outline, partly hidden behind the coat
+  a.capsule(X - 7, 38 + by, X - 12, 49 + by, 2.3, COAT, { shade: 2, ol: false });
+  a.ellipse(X - 12, 51 + by, 2.3, 2.1, SKIN_B, { shade: 2, ol: false });
   // legs: thin striped trousers, pointy black shoes
   const legs = (dx: number, front: boolean) => {
     if (p.sit) {
@@ -162,11 +173,12 @@ export function baron(p: { step?: number; arm?: 'down' | 'up' | 'shield' | 'poin
       return;
     }
     const kneeOut = crouch ? 3 : 0;
-    a.capsule(X + dx, 50 + by, X + dx + kneeOut, shoeY - 3, 2, front ? STEEL : SOOT, { shade: front ? 'bevel' : 1 });
+    a.capsule(X + dx, 53 + by, X + dx + kneeOut, shoeY - 3, 2, front ? STEEL : SOOT, { shade: front ? 'bevel' : 1 });
     a.poly([X + dx - 3 + kneeOut, shoeY - 4, X + dx + 2 + kneeOut, shoeY - 4, X + dx + 9 + kneeOut, shoeY - 2, X + dx + 7 + kneeOut, shoeY, X + dx - 3 + kneeOut, shoeY], COAL, { shade: 'bevel' });
     a.set(X + dx + 9 + kneeOut, shoeY - 3, COAL[4]);
   };
   legs(-5 - s, false);
+  legs(5 + s, true);
   // body: plum tailcoat
   a.poly([X - 9, 36 + by, X + 8, 36 + by, X + 10, 53 + by, X - 10, 53 + by], COAT, { shade: 'bevel' });
   // lapels + waistcoat
@@ -175,7 +187,6 @@ export function baron(p: { step?: number; arm?: 'down' | 'up' | 'shield' | 'poin
   // white cravat
   a.poly([X - 4, 34 + by, X + 5, 34 + by, X + 3, 39 + by, X + 1, 42 + by, X - 1, 39 + by], SNOW, { shade: 'bevel' });
   a.set(X, 37 + by, PLUM[3]); a.set(X + 1, 37 + by, PLUM[2]);
-  legs(5 + s, true);
   // head
   const hx = X + 2, hy = 26 + by;
   // ears (pointy, goblin)
@@ -211,12 +222,12 @@ export function baron(p: { step?: number; arm?: 'down' | 'up' | 'shield' | 'poin
   a.poly([hx - 8, ht - 1 + tilt, hx + 8, ht - 1 - tilt, hx + 9, ht - 19 - tilt, hx - 7, ht - 19 + tilt], COAL, { shade: 'bevel' });
   a.poly([hx - 8, ht - 2 + tilt, hx + 8, ht - 2 - tilt, hx + 8, ht - 6 - tilt, hx - 8, ht - 6 + tilt], PLUM, { shade: 'bevel', ol: false });
   a.line(hx - 5, ht - 16 + tilt, hx - 5, ht - 9 + tilt, COAL[3]);
-  // front arm
+  // near arm (viewer's right): lit and outlined, drawn over the coat
   const arm = p.arm ?? 'down';
   // 'up' lifts the arm beside his head (not across his face) to throw.
   const armEnd: Record<string, [number, number]> = { down: [X + 11, 48], up: [X + 16, 22], shield: [X + 14, 42], point: [X + 18, 36] };
   const [ax, ay] = armEnd[arm];
-  a.capsule(X + 7, 38 + by, ax, ay + by - (arm === 'down' ? 0 : 2), 2.5, COAT);
+  a.capsule(X + 7, 38 + by, ax, ay + by - (arm === 'down' ? 0 : 2), 2.6, COAT, { ol: true });
   a.ellipse(ax, ay + by + 1, 2.5, 2, SNOW, { shade: 2 });
   a.ellipse(ax + (arm === 'point' ? 2 : 0), ay + by + 3, 2.8, 2.6, SKIN_B);
   if (arm === 'point') a.line(ax + 4, ay + by + 3, ax + 7, ay + by + 2, SKIN_B[2]);
