@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const PORT = Number(process.env.API_PORT || process.env.PORT || 8787);
+const PORT = Number(process.env.API_PORT || process.env.PORT || 8420);
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'data');
 const FILE = path.join(DIR, 'scores.json');
 

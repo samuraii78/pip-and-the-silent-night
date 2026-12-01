@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. `npm run dev` starts both the game (Vite, port 5173) and the leaderboard API (port 8787, proxied at `/api`). Scores are stored in `server/data/scores.json`.
+Open http://localhost:5420. `npm run dev` starts both the game (Vite, port 5420) and the leaderboard API (port 8420, proxied at `/api`). Scores are stored in `server/data/scores.json`.
 
 ### Testing shortcuts
 
@@ -55,4 +55,4 @@ docs/         MILESTONES.md
 
 See `docs/MILESTONES.md` for what each development session owns.
 
-Running two copies side by side (e.g. two worktrees): `WEB_PORT=5174 API_PORT=8788 npm run dev`.
+Running two copies side by side (e.g. two worktrees): `WEB_PORT=5421 API_PORT=8421 npm run dev`.

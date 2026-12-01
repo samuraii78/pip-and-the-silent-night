@@ -1,7 +1,7 @@
 # Working on Pip and the Silent Night
 
 - TypeScript + Vite, plain Canvas 2D at 320×192 internal resolution, integer-scaled. No game engine.
-- Run locally with `npm run dev` (game on :5173, leaderboard API on :8787). Use `?level=N&debug` to test a level.
+- Run locally with `npm run dev` (game on :5420, leaderboard API on :8420). Use `?level=N&debug` to test a level.
 - Before pushing: `npm run typecheck && npm test`, then play the change in a browser.
 - Fixed 60 Hz update in `Game.update()`; never use wall-clock time in gameplay.
 - Map characters are defined in `src/world/tiles.ts` (tiles) and by `registerEntity` (entities). The generator in `src/world/levelgen.ts` is a 1:1 port of the design canvas and must stay in sync with it.
