@@ -387,7 +387,7 @@ export class Game {
   /** Shake offset for this frame: random, with amplitude easing out as the shake runs down. */
   private tickShake(): void {
     if (this.shake > 0) this.shake--;
-    const amp = this.shake > 0 ? Math.min(2.5, 0.5 + this.shake * 0.12) : 0;
+    const amp = FEEL.SCREEN_SHAKE && this.shake > 0 ? Math.min(2.5, 0.5 + this.shake * 0.12) : 0;
     this.shakeX = amp ? (Math.random() - 0.5) * 2 * amp : 0;
     this.shakeY = amp ? (Math.random() - 0.5) * 2 * amp : 0;
   }

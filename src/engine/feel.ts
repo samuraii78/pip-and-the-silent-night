@@ -100,18 +100,21 @@ export const SWATTER_REACH = 19;
 
 // ---------------- player hurt ----------------
 
-/** Knockback arc away from the source: 96 u/s back, 168 u/s up (~2 tiles). */
-export const HURT_KNOCK_VX = 1.6;
-export const HURT_KNOCK_VY = -2.8;
-/** Frames of reduced control after a hit. */
-export const HURT_STUN = 15;
+/** A small nudge away from the source (~half a tile), not a launch. Play-test: knockback felt too brutal. */
+export const HURT_KNOCK_VX = 0.9;
+export const HURT_KNOCK_VY = -1.2;
+/** Frames of reduced control after a hit (very short so Pip stays in your hands). */
+export const HURT_STUN = 6;
 /** Control multiplier during the stun. */
-export const HURT_CONTROL = 0.05;
+export const HURT_CONTROL = 0.5;
 /** Invulnerability after a hit (1 s), shown as a flicker. */
 export const HURT_IFRAMES = 60;
 /** Red vignette: held through the hurt hit-stop, then fades over this many frames. */
 export const HURT_FLASH = 3;
 export const HURT_SHAKE = 8;
+
+/** Screen shake on or off. Off by request after play-testing; game.shake values are ignored while false. */
+export const SCREEN_SHAKE = false;
 
 // ---------------- hit-stop (frames the whole game freezes) ----------------
 
@@ -121,7 +124,7 @@ export const HITSTOP_OTHER = 2;
 /** A hammer touching something that shrugs it off (shell, fur, shield). */
 export const HITSTOP_CLANG = 2;
 export const HITSTOP_KILL = 5;
-export const HITSTOP_HURT = 7;
+export const HITSTOP_HURT = 4;
 export const HITSTOP_BOSS_HIT = 5;
 export const HITSTOP_BOSS_KILL = 30;
 
