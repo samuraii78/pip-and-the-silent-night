@@ -240,7 +240,7 @@ function stalactite(buf: Bitmap, pen: Pen, p: Palette, cx: number, top: number, 
 }
 
 function frozenFall(buf: Bitmap, pen: Pen, X: number, y0: number, y1: number): void {
-  const r = [0x1a3c5e, 0x2a5e88, 0x468cb6, 0x72b8dc, 0xa8e0f6, 0xe0f8ff];
+  const r = [0x14324e, 0x214e74, 0x386f98, 0x5a96bc, 0x86bede, 0xb8e2f2];
   each(buf, X - 6, y0, 2 * T + 12, y1 - y0, (x, y) => {
     const v = y - y0, u = x - X;
     const bulge = v > (y1 - y0) - 40 ? ((v - (y1 - y0) + 40) / 40) * 6 : Math.sin(v * 0.05) * 2;
@@ -470,7 +470,10 @@ export function buildDecor(src: TileSource, scene: any, decor: Decor[][], grid0:
 
   if (id === '1') {
     (scene.trees || []).forEach((t: number[], i: number) => {
-      const [x, b, h] = t;
+      const [x, b0, h] = t;
+      // Stand on the first surface at or below the scene's base row (never float).
+      let b = b0;
+      while (b < 13 && !solid0(x, b + 1)) b++;
       const cx = x * T + 16, base = (b + 1) * T, hgt = h * T + 6, wid = (2 * Math.floor(h / 2) + 1) * T * 0.82;
       place(out, cx - wid / 2 - 4, base - hgt - 4, wid + 8, hgt + 8, (buf) => pine(buf, pen, cx, base, hgt, wid, 600 + i));
     });
