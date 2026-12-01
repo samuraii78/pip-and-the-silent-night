@@ -14,7 +14,10 @@ import { line } from './script';
 export const VIEW_W = 320;
 export const VIEW_H = 192;
 
-type Scene = 'title' | 'intro' | 'play' | 'dialogue' | 'paused' | 'clear' | 'victory' | 'menu';
+type Scene = 'title' | 'intro' | 'play' | 'dialogue' | 'paused' | 'clear' | 'victory' | 'menu' | 'store' | 'bonus';
+
+/** A mode that takes over input (store, bonus round, menu navigation) and optionally the whole canvas. */
+export interface Overlay { update(g: Game): void; render?(ctx: CanvasRenderingContext2D, g: Game): void }
 
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; color: string; g: number }
 
@@ -43,6 +46,8 @@ export class Game {
   private toastTimer = 0;
   /** Callbacks that level modules can register to run each frame (hooks for level-specific logic). */
   readonly levelHooks: ((g: Game) => void)[] = [];
+  /** Economy hook: when set, it gets update() instead of the scene logic (and render() if it has one). */
+  overlay: Overlay | null = null;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     this.canvas = canvas;
@@ -87,6 +92,7 @@ export class Game {
     this.player = new Player(this.level.start.x, this.level.start.y);
     this.checkpoint = { ...this.level.start };
     this.levelHooks.length = 0;
+    this.overlay = null;
     for (const init of levelInits) init(this);
     this.snapCamera();
     this.particles = [];
@@ -205,7 +211,9 @@ export class Game {
   update(): void {
     this.frame++;
     if (input.keyPressed('KeyM')) this.toast(toggleMute() ? 'Sound off' : 'Sound on', 60);
-    if (this.scene === 'dialogue') {
+    if (this.overlay) {
+      this.overlay.update(this);
+    } else if (this.scene === 'dialogue') {
       if (input.pressed('confirm') || input.pressed('use')) this.dialogue.advance();
     } else if (this.scene === 'play') {
       if (input.pressed('pause')) { this.scene = 'paused'; this.screens.pause(() => { this.scene = 'play'; }); }
@@ -274,6 +282,7 @@ export class Game {
     const ctx = this.ctx;
     ctx.fillStyle = '#12172e';
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    if (this.overlay?.render) { this.overlay.render(ctx, this); return; }
     if (!this.level) return;
     const sx = this.shake ? (Math.random() - 0.5) * 3 : 0;
     const sy = this.shake ? (Math.random() - 0.5) * 3 : 0;
