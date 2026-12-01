@@ -5,6 +5,7 @@ import { drawSprite } from '../engine/sprites';
 import { TILE, type ToolId } from '../world/tiles';
 import type { Game } from '../game/game';
 import { line, lines } from '../game/script';
+import { openStore } from '../game/store';
 
 const bob = (t: number) => Math.round(Math.sin(t / 12) * 1.5);
 
@@ -140,16 +141,14 @@ registerEntity('2', (x, y) => new Npc(x, y, 'penguin', ['L2-PE-01', 'L2-PE-02'],
 registerEntity('1', (x, y) => new Npc(x, y, 'dasher', ['L3-DA-01', 'L3-DA-02'], ['L3-DA-03']), '3');
 registerEntity('2', (x, y) => new Npc(x, y, 'penguin', ['L3-PE-01'], ['L3-PE-01']), '3');
 
-/** Store placeholder: the Economy milestone replaces this with the real five-slot store. */
+/** Level store ('$'): E opens the five-slot store (src/game/store.ts). */
 const STOREKEEPER: Record<string, string> = { '1': 'ginger', '2': 'hermit', '3': 'penguin' };
 export class StoreStand extends Entity {
   kind = 'store';
   useLabel = 'Shop';
   layer = 0;
   constructor(x: number, y: number, readonly levelId: string) { super(x, y + 2); this.w = 14; this.h = 14; }
-  onUse(game: Game): void {
-    game.say([line('L1-GS-01'), { who: 'Ginger Snapp', text: 'Shelves are still being stocked. Come back in the next build!' }]);
-  }
+  onUse(game: Game): void { openStore(game, this.levelId); }
   draw(ctx: CanvasRenderingContext2D): void {
     const x = Math.round(this.x), y = Math.round(this.y);
     ctx.fillStyle = '#a0683c'; ctx.fillRect(x - 6, y + 6, 26, 8);
@@ -430,8 +429,7 @@ const MARKERS: Record<string, [string, string]> = {
   p: ['#00e5c0', 'Puzzle station'],
   '+': ['#fff6a0', 'Star shard'],
   '%': ['#a6f0ff', 'Fuse'],
-  Z: ['#ffe14a', 'Boss trap'],
-  o: ['#ffd447', 'Grapple hook']
+  Z: ['#ffe14a', 'Boss trap']
 };
 for (const [ch, [col, label]] of Object.entries(MARKERS)) registerEntity(ch, (x, y) => new Marker(x, y, col, label));
 

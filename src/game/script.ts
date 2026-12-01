@@ -415,6 +415,174 @@ export const SCRIPT: Line[] = [
   "text": "Now, let's deliver these presents. Pip, you're riding up front. And nobody click anything.",
   "when": "Credits",
   "tag": "Story"
+ },
+ {
+  "id": "L1-GS-07",
+  "who": "Ginger Snapp",
+  "text": "Gingerbread Heart. Baked with love, so it counts as an extra heart. That's just science.",
+  "when": "Hover Gingerbread Heart",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L1-GS-08",
+  "who": "Ginger Snapp",
+  "text": "Tinsel Grapple! Press V near a bauble hook and whee. Sky routes, no ladder required.",
+  "when": "Hover Tinsel Grapple",
+  "tag": "Hint"
+ },
+ {
+  "id": "L1-GS-09",
+  "who": "Ginger Snapp",
+  "text": "A Snow Globe. Give it a shake and everything freezes for five seconds. Ticket clocks too. Shh, don't tell Tess.",
+  "when": "Hover Snow Globe",
+  "tag": "Agency"
+ },
+ {
+  "id": "L1-GS-10",
+  "who": "Ginger Snapp",
+  "text": "All gone! That one's back next Christmas. I'd hold my breath, but I'm a biscuit.",
+  "when": "Hover sold-out slot",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L1-GS-11",
+  "who": "Ginger Snapp",
+  "text": "Your pockets are full, sweetie. Use one up and come back for a refill.",
+  "when": "Buy at full stack",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L2-FS-01",
+  "who": "Frostwhisker",
+  "text": "Ah, a customer. Mind the icicles, they bite. The prices don't. Much.",
+  "when": "Open store",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L2-FS-02",
+  "who": "Frostwhisker",
+  "text": "Hotfix Shield. Takes one hit for you, no questions asked. Carry up to three, like any sensible hermit.",
+  "when": "Hover Hotfix Shield",
+  "tag": "Agency"
+ },
+ {
+  "id": "L2-FS-03",
+  "who": "Frostwhisker",
+  "text": "Another Gingerbread Heart. Ginger sends them down by post. They arrive a little frosty.",
+  "when": "Hover Gingerbread Heart",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L2-FS-04",
+  "who": "Frostwhisker",
+  "text": "Sled Board. Down and jump on the ice, then hold on to your hat. And your ears.",
+  "when": "Hover Sled Board",
+  "tag": "Hint"
+ },
+ {
+  "id": "L2-FS-05",
+  "who": "Frostwhisker",
+  "text": "Snow Globes. In a cave this cold, honestly, everything is already a bit frozen.",
+  "when": "Hover Snow Globe",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L2-FS-06",
+  "who": "Frostwhisker",
+  "text": "Not quite enough dust, young one. Patience. I've waited forty winters for a customer.",
+  "when": "Buy without dust",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L2-FS-07",
+  "who": "Frostwhisker",
+  "text": "Sold. Wear it well. And write, now and then. Nobody writes.",
+  "when": "Purchase",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L2-FS-08",
+  "who": "Frostwhisker",
+  "text": "Off you go. Keep your whiskers warm.",
+  "when": "Leave store",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L2-FS-09",
+  "who": "Frostwhisker",
+  "text": "That shelf is empty until next Christmas. I dust it anyway.",
+  "when": "Hover sold-out slot",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L2-FS-10",
+  "who": "Frostwhisker",
+  "text": "You can't carry any more of those. Use one, then we'll talk.",
+  "when": "Buy at full stack",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L3-PS-01",
+  "who": "Percival",
+  "text": "Peppermint Bombs. Three per pack. Throw them at cracked walls, not at penguins.",
+  "when": "Hover Peppermint Bomb",
+  "tag": "Hint"
+ },
+ {
+  "id": "L3-PS-02",
+  "who": "Percival",
+  "text": "Snow Globe. I bought six to find my way home. Turns out they're not maps.",
+  "when": "Hover Snow Globe",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L3-PS-03",
+  "who": "Percival",
+  "text": "Hotfix Shield. Patched, tested, and only slightly dented. Like me.",
+  "when": "Hover Hotfix Shield",
+  "tag": "Agency"
+ },
+ {
+  "id": "L3-PS-04",
+  "who": "Percival",
+  "text": "Scanner Goggles. Spots Phishing Elves a mile off. I could have used these at the equator.",
+  "when": "Hover Scanner Goggles",
+  "tag": "Agency"
+ },
+ {
+  "id": "L3-PS-05",
+  "who": "Percival",
+  "text": "Short on dust? Me too. Short on directions, mostly.",
+  "when": "Buy without dust",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L3-PS-06",
+  "who": "Percival",
+  "text": "Sold! No refunds, no receipts, no idea where I am.",
+  "when": "Purchase",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L3-PS-07",
+  "who": "Percival",
+  "text": "Good luck in there. If you see the way out, wave.",
+  "when": "Leave store",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L3-PS-08",
+  "who": "Percival",
+  "text": "Sold out until next Christmas. Assuming I find Christmas.",
+  "when": "Hover sold-out slot",
+  "tag": "Christmas"
+ },
+ {
+  "id": "L3-PS-09",
+  "who": "Percival",
+  "text": "Your pockets are full. Mine too. Mostly sand from the equator.",
+  "when": "Buy at full stack",
+  "tag": "Christmas"
  }
 ];
 
