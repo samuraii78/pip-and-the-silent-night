@@ -27,14 +27,18 @@ Open http://localhost:5420. `npm run dev` starts both the game (Vite, port 5420)
 
 ### Controls (keyboard only)
 
-Arrows or WASD move · Z or Space jump (twice with Jingle Boots) · X hammer (Down + X smashes the floor) · C cocoa torch · V gadget · E talk / use · Esc pause.
+Arrows or WASD move · Z or Space jump (twice with Jingle Boots) · X hammer (Down + X smashes the floor) · C cocoa torch · V gadget · Shift next gadget · E talk / use · Esc pause.
+
+Gadgets (bought in the level stores with pixie dust): **V** uses the selected gadget, shown bottom-left in the HUD; **Shift** cycles through the ones you own (Snow Globe, Peppermint Bomb, Tinsel Grapple, Sled Board). Near a bauble hook, V always swings with the Tinsel Grapple if you own it. The Sled Board also starts with **Down + jump** on ice. Hotfix Shield, Gingerbread Heart, Bug Swatter, Scanner Goggles, Update Wrench and Security Pass work automatically.
+
+Stores: stand at the stall and press **E**. **Up / Down** choose · **E** or Enter buy · **Esc** leave. Bonus rounds (level-clear screen): **Up / Down** choose · Enter play; in a round, Esc quits without pay.
 
 ## Scripts
 
 | Command | |
 |---|---|
 | `npm run dev` | Game + API with hot reload |
-| `npm test` | Unit tests (level connectivity for every level and maze variant, leaderboard validation) |
+| `npm test` | Unit tests (level connectivity for every level and maze variant, leaderboard validation, store and bonus-round economy) |
 | `npm run typecheck` | TypeScript |
 | `npm run build` | Production build to `dist/` |
 
