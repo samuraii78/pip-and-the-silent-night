@@ -3,6 +3,7 @@
 import { Art, type Ramp } from './pixel';
 import { SKIN, RED, SNOW, GOLD, WOOD, GINGER, BLUE, ICE, COAL, ORANGE, GREEN, ELF, STEEL, BROWN, C, PINK, CREAM, LILAC, BLACKFUR } from './palette';
 import { pip } from './pip';
+import { drawArm, drawLeg, L, type Build, type Pt } from './rig';
 
 const eyes2 = (a: Art, x: number, y: number, gap: number, blink: boolean, col = C.eye) => {
   for (const ex of [x, x + gap]) {
@@ -79,13 +80,15 @@ export function reindeer(f: number, harness: Ramp, nose: string): Art {
 export function ginger(f: number): Art {
   const a = new Art(40, 44), G = 42, X = 20, by = f;
   // legs
-  a.ellipse(X - 5, G - 5, 4, 5, GINGER); a.ellipse(X + 5, G - 5, 4, 5, GINGER);
+  a.ellipse(X + 5, G - 5, 4, 5, GINGER, { shade: 1 }); a.ellipse(X - 5, G - 5, 4, 5, GINGER);
   a.line(X - 7, G - 3, X - 3, G - 3, SNOW[3]); a.line(X + 3, G - 3, X + 7, G - 3, SNOW[3]);
-  // body + arms (one waving)
+  // far (left) arm waves from behind the body, in shadow
+  a.capsule(X + 5, 25 + by, X + 13, 18 - f * 2, 3, GINGER, { shade: 1 });
+  a.line(X + 12, 17 - f * 2, X + 14, 20 - f * 2, SNOW[2]);
   a.ellipse(X, 28 + by, 8, 8, GINGER);
-  a.capsule(X - 6, 25 + by, X - 13, 30 + by, 3, GINGER);
-  a.capsule(X + 6, 25 + by, X + 13, 18 - f * 2, 3, GINGER);
-  a.line(X - 12, 28 + by, X - 12, 31 + by, SNOW[3]); a.line(X + 12, 17 - f * 2, X + 14, 20 - f * 2, SNOW[3]);
+  // near (right) arm on the back edge, over the body
+  a.capsule(X - 5, 25 + by, X - 12, 31 + by, 3, GINGER);
+  a.line(X - 11, 29 + by, X - 11, 32 + by, SNOW[3]);
   // gumdrop buttons
   a.ellipse(X, 28 + by, 1.6, 1.6, GREEN, { shade: 3, ol: false }); a.ellipse(X, 32 + by, 1.6, 1.6, RED, { shade: 3, ol: false });
   // head
@@ -108,18 +111,20 @@ export function ginger(f: number): Art {
 const PALESKIN: Ramp = ['#2a2a5a', '#7a8ac8', '#b8d0f0', '#dceaff', '#ffffff'];
 export function hermit(f: number): Art {
   const a = new Art(44, 46), G = 44, X = 22, by = f;
-  // staff (behind)
-  a.capsule(X + 11, 10, X + 11, G - 1, 1.2, WOOD, { shade: 2 });
-  a.ellipse(X + 11, 8, 3, 3, ICE);
-  a.set(X + 10, 7, '#ffffff');
+  // 3/4 view facing right (rig.ts): the far (left) hand holds the staff out front,
+  // the near (right) arm hangs over the robe.
+  const B: Build = { x: X, shoulderY: 24 + by, hipY: 40, upperArm: 5, foreArm: 4.5, armR: 2.2, handR: 2.1, thigh: 2, shin: 2, legR: 2, shoulderW: 6, hipW: 4 };
+  const ARM = { sleeve: BLUE, hand: PALESKIN, cuff: SNOW, thumb: false };
+  const staffX = X + 12;
+  a.capsule(staffX, 10, staffX, G - 1, 1.2, WOOD, { shade: 2 });
+  a.ellipse(staffX, 8, 3, 3, ICE);
+  a.set(staffX - 1, 7, '#ffffff');
+  drawArm(a, B, L(40, 50), false, ARM);
   // robe
   a.poly([X - 6, 22 + by, X + 6, 22 + by, X + 10, G - 2, X - 10, G - 2], BLUE, { shade: 'bevel' });
   a.rect(X - 10, G - 4, 20, 3, SNOW, { r: 1 });
   // boots
   a.ellipse(X - 4, G - 1.5, 3.5, 1.5, COAL, { shade: 2 }); a.ellipse(X + 4, G - 1.5, 3.5, 1.5, COAL, { shade: 2 });
-  // arm on staff
-  a.capsule(X + 2, 25 + by, X + 10, 28 + by, 2, BLUE);
-  a.ellipse(X + 11, 28 + by, 2, 2, PALESKIN);
   // head: pale blue snow-elf with long ears and a long beard
   const hx = X, hy = 15 + by;
   a.poly([hx - 6, hy, hx - 14, hy - 4, hx - 6, hy + 3], PALESKIN, { shade: 'bevel' });
@@ -137,6 +142,7 @@ export function hermit(f: number): Art {
   a.poly([hx - 8, hy - 4, hx + 8, hy - 4, hx + 4, hy - 11, hx - 2, hy - 13, hx - 10, hy - 10, hx - 12, hy - 5], BLUE, { shade: 'bevel' });
   a.ellipse(hx - 12, hy - 5 + f, 2.5, 2.5, ICE);
   a.rect(hx - 8, hy - 5, 17, 3, SNOW, { r: 1 });
+  drawArm(a, B, L(2, 18), true, ARM);
   return a;
 }
 
@@ -144,11 +150,13 @@ export function hermit(f: number): Art {
 export function penguin(f: number): Art {
   const a = new Art(36, 40), G = 38, X = 18, by = f;
   a.ellipse(X - 3, G - 1.5, 3.5, 1.8, ORANGE, { shade: 2 }); a.ellipse(X + 4, G - 1.5, 3.5, 1.8, ORANGE, { shade: 2 });
+  // far (left) flipper behind the body, in shadow
+  a.poly([X + 7, 19 + by, X + 13, 30 + by + f, X + 9, 29 + by], BLACKFUR, { shade: 1 });
   a.ellipse(X, 24 + by, 9, 12, BLACKFUR);
   a.ellipse(X + 2, 26 + by, 6, 9, SNOW, { ol: false });
   // flippers
-  a.poly([X - 8, 20 + by, X - 12, 31 + by - f, X - 7, 29 + by], BLACKFUR, { shade: 'bevel' });
-  a.poly([X + 8, 20 + by, X + 13, 30 + by + f, X + 9, 29 + by], BLACKFUR, { shade: 'bevel' });
+  // near (right) flipper on the back edge, over the body
+  a.poly([X - 7, 18 + by, X - 12, 31 + by - f, X - 5, 29 + by], BLACKFUR, { shade: 'bevel', olColor: '#4a4a62' });
   // head
   const hy = 11 + by;
   a.ellipse(X + 1, hy, 7.5, 7, BLACKFUR);
@@ -165,7 +173,7 @@ export function penguin(f: number): Art {
 const BLOND: Ramp = ['#4a2a0e', '#b8761e', '#f2b83a', '#ffe070', '#fff8c8'];
 const TESSTOP: Ramp = ['#0e2e3a', '#1e6a8a', '#2a9ac0', '#6ad4ea', '#c8f8ff'];
 export function tess(f: number): Art {
-  const a = pip({ noHat: true, hair: BLOND, by: f, hands: [[-4, 7 + f], [4, 2]], mouth: f ? 'open' : 'smile' });
+  const a = pip({ noHat: true, hair: BLOND, by: f, pose: { nearArm: { s: 60, b: 70 + f * 10 }, farArm: { s: -8, b: 12 } }, mouth: f ? 'open' : 'smile' });
   const sw: Record<string, string> = {};
   ELF.forEach((c, i) => { sw[c] = TESSTOP[i]; });
   ['#0a2a22', '#0f5a36', '#177a46', '#2fb44e', '#7ee35c'].forEach((c, i) => { sw[c] = TESSTOP[Math.max(0, i - 1)]; });
@@ -186,8 +194,13 @@ export function tess(f: number): Art {
 // ---------------- Santa ----------------
 export function santa(f: number): Art {
   const a = new Art(44, 46), G = 44, X = 22, by = f;
-  // boots
-  a.rect(X - 9, G - 5, 8, 4, COAL, { r: 1 }); a.rect(X + 1, G - 5, 9, 4, COAL, { r: 1 });
+  // 3/4 view facing right (rig.ts): right arm/leg near (viewer's left), left arm/leg far.
+  const B: Build = { x: X, shoulderY: 23 + by, hipY: 37, upperArm: 5.5, foreArm: 5, armR: 2.8, handR: 2.6, thigh: 2.5, shin: 2.5, legR: 3, shoulderW: 9, hipW: 5 };
+  const ARM = { sleeve: RED, hand: GREEN, cuff: SNOW, thumb: false };
+  const LEG = { leg: RED, foot: (a2: Art, k: Pt, near: boolean) => a2.rect(k[0] - 4, k[1] - 1, 9, 4, near ? COAL : (['#08060d', '#08060d', '#18141f', '#18141f', '#2a2534'] as Ramp), { r: 1, shade: near ? 'bevel' : 2 }) };
+  drawArm(a, B, L(8 + f * 2, 20), false, ARM);
+  drawLeg(a, B, L(-3), false, LEG);
+  drawLeg(a, B, L(3), true, LEG);
   // suit: round belly
   a.ellipse(X, 30 + by, 12, 11, RED);
   a.rect(X - 1, 21 + by, 3, 18, SNOW, { shade: 'flat', ol: false });
@@ -195,11 +208,6 @@ export function santa(f: number): Art {
   a.rect(X - 2, 30 + by, 5, 6, GOLD, { shade: 'bevel' });
   a.set(X, 32 + by, COAL[2]); a.set(X, 33 + by, COAL[2]);
   a.rect(X - 11, 38 + by, 22, 3, SNOW, { r: 1 });
-  // arms + mittens
-  a.capsule(X - 9, 24 + by, X - 14, 33 + by, 3, RED);
-  a.ellipse(X - 14, 35 + by, 2.5, 2.5, ['#0b2a22', '#155f3a', '#22914a', '#58c860', '#b8f088']);
-  a.capsule(X + 9, 24 + by, X + 14, 33 + by, 3, RED);
-  a.ellipse(X + 14, 35 + by, 2.5, 2.5, GREEN);
   // head, beard, hat
   const hx = X + 1, hy = 13 + by;
   a.ellipse(hx, hy, 7, 6.5, SKIN);
@@ -211,6 +219,8 @@ export function santa(f: number): Art {
   a.poly([hx - 7, hy - 5, hx + 7, hy - 5, hx + 2, hy - 13, hx - 4, hy - 13, hx - 11, hy - 8], RED, { shade: 'bevel' });
   a.ellipse(hx - 11, hy - 6, 2.5, 2.5, SNOW);
   a.rect(hx - 8, hy - 6, 17, 3, SNOW, { r: 1 });
+  // near (right) arm over the belly
+  drawArm(a, B, L(-6, 25), true, ARM);
   return a;
 }
 

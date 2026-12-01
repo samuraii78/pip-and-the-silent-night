@@ -3,6 +3,7 @@
 import { Art } from './pixel';
 import { SKIN, ELF, RED, SNOW, GOLD, WOOD, BROWN, C, ORANGE, PINK } from './palette';
 import type { Ramp } from './pixel';
+import { drawArm, drawLeg, STAND, walk, L, type Pose, type Build, type Pt } from './rig';
 
 export const PIP_W = 64, PIP_H = 48;
 const X = 32, G = 46;
@@ -12,9 +13,10 @@ export interface PipPose {
   by?: number;
   /** Lean of the torso/head (art px, + is forward). */
   lean?: number;
-  /** Feet relative to each hip: [dx, dy-from-ground] (dy negative = lifted). Back leg first. */
+  /** Limb pose (see rig.ts): Pip is drawn in profile facing right, right side to the viewer. */
+  pose?: Partial<Pose>;
+  /** Climbing only (seen from behind): feet [dx, dy] per hip and hands [dx, dy] per shoulder, left first. */
   feet?: [[number, number], [number, number]];
-  /** Hand positions relative to the shoulder. Back arm first. */
   hands?: [[number, number], [number, number]];
   blink?: boolean;
   mouth?: 'smile' | 'open' | 'o' | 'grit' | 'ow';
@@ -111,12 +113,6 @@ export function pip(p: PipPose = {}): Art {
   // Arm: an outlined green sleeve from the shoulder to the wrist, a red cuff, then a
   // mitten-shaped hand (palm + thumb) continuing along the arm. Outlines keep the
   // front arm readable against the green tunic.
-  /** Hand position for a shoulder and pose offset, with the arm clamped to ARM_LEN. */
-  const handAt = (sx: number, h: [number, number]): [number, number] => {
-    const ARM_LEN = 7, raw = Math.max(1, Math.hypot(h[0], h[1]));
-    const k = raw > ARM_LEN ? ARM_LEN / raw : 1;
-    return [sx + h[0] * k, shoulderY - 1 + h[1] * k];
-  };
   const arm = (sx: number, h: [number, number], front: boolean) => {
     // Arms are short (an elf's hand reaches his hip): clamp every pose to ARM_LEN.
     const ARM_LEN = 7;
@@ -139,28 +135,40 @@ export function pip(p: PipPose = {}): Art {
     a.set(Math.round(ex) + side, Math.round(ey) - 2, skin[3]);
   };
 
-  // back limbs
-  // Side view facing right: the far arm hangs from the far shoulder, mostly hidden behind the body.
-  if (!back) arm(X + 1 + lean, hands[0], false);
-  leg(hipXB, feet[0], back);
+  const pose: Pose = { ...STAND, ...(p.pose ?? {}) };
+  const B: Build = { x: X + 0.5 + lean, shoulderY: bodyTop + 2, hipY: G - 10 + by, upperArm: 3.6, foreArm: 3.3, armR: 1.7, handR: 1.9, thigh: 3.8, shin: 3.6, legR: 1.9, shoulderW: 4, hipW: 2.5 };
+  // sleeve one step lighter than the tunic (still ELF tones, so recolours keep working)
+  const ARM = { sleeve: [ELF[0], ELF[2], ELF[3], ELF[3], ELF[4]] as Ramp, hand: SKIN, cuff: SNOW };
+  const LEG = {
+    leg: SNOW, stripes: RED,
+    foot: (a2: Art, k: Pt, near: boolean) => {
+      // curly elf boot pointing forward
+      a2.ellipse(k[0] + 1.5, k[1] + 0.5, 2.9, 1.8, near ? ELF : ['#0a2a22', '#0a2a22', '#0f5a36', '#0f5a36', '#177a46'], { shade: near ? 'soft' : 2 });
+      a2.set(k[0] + 4, k[1] - 1.5, near ? GOLD[3] : GOLD[1]);
+    }
+  };
+  let nearHand: Pt = [X, shoulderY];
   if (!back) {
-    // tunic: a bell shape with a scalloped hem
-    const t = bodyTop, b = hipY + 2;
+    // far (left) arm and leg first, behind everything
+    drawArm(a, B, pose.farArm, false, ARM);
+    drawLeg(a, B, pose.farLeg, false, LEG);
+    drawLeg(a, B, pose.nearLeg, true, LEG);
+    // tunic: a bell shape with a scalloped hem, over the tops of the legs
+    // shorter tunic so the striped legs show below the hem
+    const t = bodyTop, b = hipY;
     a.poly([X - 4 + lean, t, X + 5 + lean, t, X + 7, b, X - 7, b], ELF, { shade: 'bevel' });
-    // hem points
-    for (let i = -6; i <= 5; i += 4) a.poly([X + i, b - 1, X + i + 3, b - 1, X + i + 1.5, b + 2], ELF, { shade: 2, ol: 'out' });
-    // belt + buckle
+    for (let i = -6; i <= 5; i += 4) a.poly([X + i, b - 1, X + i + 3, b - 1, X + i + 1.5, b + 1], ELF, { shade: 2, ol: 'out' });
     a.rect(X - 6 + Math.round(lean / 2), b - 5, 13, 2, BROWN, { shade: 'flat', ol: false });
     a.rect(X - 1 + Math.round(lean / 2), b - 6, 4, 4, GOLD, { shade: 'bevel' });
     a.set(X + Math.round(lean / 2), b - 5, BROWN[1]); a.set(X + 1 + Math.round(lean / 2), b - 4, BROWN[1]);
-    // collar
     a.poly([X - 4 + lean, t - 1, X + 6 + lean, t - 1, X + 1 + lean, t + 3], RED, { shade: 'bevel' });
   } else {
+    leg(hipXB, feet[0], true);
+    leg(hipXF, feet[1], true);
     const t = bodyTop, b = hipY + 2;
     a.poly([X - 5, t, X + 5, t, X + 7, b, X - 7, b], ELF, { shade: 'bevel' });
     a.rect(X - 6, b - 5, 13, 2, BROWN, { shade: 'flat', ol: false });
   }
-  leg(hipXF, feet[1], true);
 
   // head
   if (!back) {
@@ -221,14 +229,12 @@ export function pip(p: PipPose = {}): Art {
   for (let x = headCx - 6; x < headCx + 8; x += 3) a.set(x, brimY + 1, SNOW[1]);
   }
 
-  // front arm (drawn over body)
-  // The near arm hangs from the middle of the torso (the shoulder nearest the viewer).
-  if (!back) arm(X - 1 + lean, hands[1], true);
+  // near (right) arm last, over the tunic
+  if (!back) nearHand = drawArm(a, B, pose.nearArm, true, ARM);
   else { arm(X - 6, hands[0], true); arm(X + 6, hands[1], true); }
 
   if (p.mug) {
-    const [hmx, hmy] = handAt(X - 1 + lean, hands[1]);
-    const mx = Math.round(hmx) + 1, my = Math.round(hmy) - 2;
+    const mx = Math.round(nearHand[0]) + 1, my = Math.round(nearHand[1]) - 2;
     a.rect(mx, my - 2, 6, 6, RED, { shade: 'bevel' });
     a.rect(mx + 6, my - 1, 2, 3, RED, { shade: 2, ol: true });
     a.line(mx, my - 2, mx + 5, my - 2, WOOD[2]);
@@ -238,8 +244,7 @@ export function pip(p: PipPose = {}): Art {
     a.ellipse(mx + 10, my - 2, 2, 2, ORANGE, { shade: 'soft' });
   }
   if (p.hammer !== undefined) {
-    const [hhx, hhy] = handAt(X - 1 + lean, hands[1]);
-    const hx = Math.round(hhx), hy = Math.round(hhy);
+    const hx = Math.round(nearHand[0]), hy = Math.round(nearHand[1]);
     if (p.swoosh) {
       const [f, t] = p.swoosh;
       for (let d = f; d <= t; d += 3) {
@@ -258,30 +263,22 @@ export function pip(p: PipPose = {}): Art {
 export function pipFrames(): Record<string, Art> {
   const f: Record<string, Art> = {};
   // idle: breathing + a blink
+  // Poses use rig.ts angles: L(shoulder/hip angle, elbow/knee bend). 0 = hanging down, + = forward.
+  const P = (nearArm: [number, number], farArm: [number, number], nearLeg: [number, number], farLeg: [number, number]): Partial<Pose> =>
+    ({ nearArm: L(...nearArm), farArm: L(...farArm), nearLeg: L(...nearLeg), farLeg: L(...farLeg) });
   f.pip_idle_0 = pip({});
-  f.pip_idle_1 = pip({ by: 0, hands: [[1, 8], [0, 8]], hat: [0, 1] });
-  f.pip_idle_2 = pip({ by: 1, hands: [[1, 8], [0, 8]], hat: [0, 1] });
+  f.pip_idle_1 = pip({ hat: [0, 1], pose: P([4, 10], [-4, 10], [3, 0], [-3, 0]) });
+  f.pip_idle_2 = pip({ by: 1, hat: [0, 1], pose: P([4, 14], [-4, 14], [8, 30], [-4, 30]) });
   f.pip_idle_3 = pip({ blink: true });
-  // run: 8 frames, legs cycling, arms opposite, bob on passing frames
-  const runFeet: [number, number][][] = [
-    [[-5, 0], [5, -1]], [[-6, -2], [4, 0]], [[-3, -4], [2, 0]], [[1, -3], [-2, 0]],
-    [[5, -1], [-5, 0]], [[4, 0], [-6, -2]], [[2, 0], [-3, -4]], [[-2, 0], [1, -3]]
-  ];
+  // run: 8 frames from the shared walk cycle, bob on the passing frames
   const runBy = [0, -1, -1, 0, 0, -1, -1, 0];
   for (let i = 0; i < 8; i++) {
-    const s = Math.cos((i / 8) * Math.PI * 2);
-    f[`pip_run_${i}`] = pip({
-      by: runBy[i], lean: 1,
-      feet: runFeet[i] as [[number, number], [number, number]],
-      hands: [[Math.round(s * 4) - 1, 6], [Math.round(-s * 5) + 1, 6 - Math.abs(Math.round(s * 2))]],
-      hat: [-1 - (runBy[i] ? 0 : 1), runBy[i] ? 1 : -1],
-      mouth: 'smile'
-    });
+    f[`pip_run_${i}`] = pip({ by: runBy[i], lean: 1, pose: walk(i / 8, 32, 40, 55, 35), hat: [-1 - (runBy[i] ? 0 : 1), runBy[i] ? 1 : -1], mouth: 'smile' });
   }
-  f.pip_rise = pip({ by: -1, feet: [[-3, -3], [3, -5]], hands: [[-7, 3], [8, 1]], hat: [0, 3], mouth: 'open' });
-  f.pip_apex = pip({ by: -1, feet: [[-4, -3], [4, -3]], hands: [[-7, 2], [6, 1]], hat: [0, 1], mouth: 'o' });
-  f.pip_fall = pip({ by: -1, feet: [[-3, -1], [4, -2]], hands: [[-8, -1], [8, -1]], hat: [1, -2], mouth: 'o' });
-  f.pip_land = pip({ by: 3, feet: [[-5, 0], [5, 0]], hands: [[-6, 6], [5, 6]], hat: [1, 3], blink: true });
+  f.pip_rise = pip({ by: -1, pose: P([-100, 20], [120, 10], [30, 70], [-10, 40]), hat: [0, 3], mouth: 'open' });
+  f.pip_apex = pip({ by: -1, pose: P([-80, 20], [100, 20], [25, 60], [-15, 50]), hat: [0, 1], mouth: 'o' });
+  f.pip_fall = pip({ by: -1, pose: P([-120, -20], [130, 20], [15, 30], [-20, 40]), hat: [1, -2], mouth: 'o' });
+  f.pip_land = pip({ by: 3, pose: P([40, 30], [-40, 30], [35, 70], [-30, 60]), hat: [1, 3], blink: true });
   f.pip_jump = f.pip_rise;
   // climb: from behind, alternating hands/feet
   f.pip_climb_0 = pip({ back: true, hands: [[-1, -7], [1, 1]], feet: [[0, -2], [0, 0]] });
@@ -289,20 +286,20 @@ export function pipFrames(): Record<string, Art> {
   f.pip_climb_2 = pip({ back: true, hands: [[-1, 1], [1, -7]], feet: [[0, 0], [0, -2]] });
   f.pip_climb_3 = f.pip_climb_1;
   f.pip_climb = f.pip_climb_0;
-  // hammer swing: wind-up, strike, follow-through
-  f.pip_swing_0 = pip({ lean: -1, hands: [[-4, 6], [-3, -3]], hammer: -35, mouth: 'grit', hat: [1, 0] });
-  f.pip_swing_1 = pip({ lean: 2, by: 1, hands: [[-5, 6], [5, -1]], hammer: 60, swoosh: [-30, 60], mouth: 'open', hat: [-2, -1], feet: [[-4, 0], [3, 0]] });
-  f.pip_swing_2 = pip({ lean: 2, by: 2, hands: [[-5, 7], [6, 5]], hammer: 125, swoosh: [60, 125], mouth: 'open', hat: [-2, 1], feet: [[-4, 0], [4, 0]] });
-  // throw cocoa
-  f.pip_throw_0 = pip({ lean: -1, hands: [[-3, 6], [-5, 1]], mouth: 'grit' });
-  f.pip_throw_1 = pip({ lean: 2, hands: [[-5, 6], [7, 2]], mug: true, mouth: 'open', hat: [-1, 0] });
-  f.pip_hurt = pip({ lean: -2, by: 0, hurt: true, mouth: 'ow', hands: [[-8, 0], [7, 0]], feet: [[-3, -1], [3, 0]], hat: [2, -3] });
+  // hammer swing: wind-up (near hand up behind the head), strike, follow-through
+  f.pip_swing_0 = pip({ lean: -1, pose: P([-160, 10], [-20, 20], [10, 10], [-10, 10]), hammer: -35, mouth: 'grit', hat: [1, 0] });
+  f.pip_swing_1 = pip({ lean: 2, by: 1, pose: P([105, 0], [-30, 30], [25, 20], [-20, 10]), hammer: 60, swoosh: [-30, 60], mouth: 'open', hat: [-2, -1] });
+  f.pip_swing_2 = pip({ lean: 2, by: 2, pose: P([55, 0], [-35, 30], [30, 30], [-25, 20]), hammer: 125, swoosh: [60, 125], mouth: 'open', hat: [-2, 1] });
+  // throw cocoa: cock the near arm back, then fling it forward
+  f.pip_throw_0 = pip({ lean: -1, pose: P([-120, 40], [20, 20], [10, 10], [-10, 10]), mouth: 'grit' });
+  f.pip_throw_1 = pip({ lean: 2, pose: P([95, 0], [-40, 20], [20, 10], [-15, 10]), mug: true, mouth: 'open', hat: [-1, 0] });
+  f.pip_hurt = pip({ lean: -2, hurt: true, mouth: 'ow', pose: P([-60, 30], [-110, 20], [20, 30], [-10, 20]), hat: [2, -3] });
   // double-jump sparkle (rendered as separate overlay frames, 4 phases)
   for (let i = 0; i < 4; i++) { const s = new Art(PIP_W, PIP_H); sparkleArt(s, X, G - 1, i); f[`pip_sparkle_${i}`] = s; }
   // skid (turning round on the ground): leaning back, front foot braced
-  f.pip_skid = pip({ lean: -2, by: 1, feet: [[-2, 0], [6, 0]], hands: [[-7, 2], [6, 0]], hat: [2, -1], mouth: 'grit' });
+  f.pip_skid = pip({ lean: -2, by: 1, pose: P([-50, 30], [-80, 30], [40, 0], [-10, 50]), hat: [2, -1], mouth: 'grit' });
   // body pose for the hammer's active frames when the hammer is drawn separately
-  f.pip_swing = pip({ lean: 2, by: 1, hands: [[-5, 6], [5, 0]], mouth: 'open', hat: [-2, -1], feet: [[-4, 0], [3, 0]] });
+  f.pip_swing = pip({ lean: 2, by: 1, pose: P([100, 0], [-30, 30], [25, 20], [-20, 10]), mouth: 'open', hat: [-2, -1] });
   // names the Feel session's Player.frameName() asks for
   f.pip = f.pip_idle_0;
   for (let i = 1; i <= 8; i++) f[`pip_run${i}`] = f[`pip_run_${i - 1}`];
