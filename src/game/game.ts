@@ -11,6 +11,8 @@ import { Dialogue, type Say } from './dialogue';
 import { Screens } from './screens';
 import { line } from './script';
 import { onRunStart } from '../api/run';
+import { Enemy } from '../entities/enemies';
+import * as FEEL from '../engine/feel';
 
 /** View size in world units (16-unit tiles). Gameplay never sees screen pixels. */
 export const VIEW_W = 320;
@@ -23,7 +25,11 @@ type Scene = 'title' | 'intro' | 'play' | 'dialogue' | 'paused' | 'clear' | 'vic
 /** A mode that takes over input (store, bonus round, menu navigation) and optionally the whole canvas. */
 export interface Overlay { update(g: Game): void; render?(ctx: CanvasRenderingContext2D, g: Game): void }
 
-interface Particle { x: number; y: number; vx: number; vy: number; life: number; color: string; g: number }
+interface Particle {
+  x: number; y: number; vx: number; vy: number; life: number; color: string; g: number;
+  /** Size in world units (default 1), per-frame velocity damping (default 1), fade out over the last frames. */
+  size?: number; drag?: number; maxLife?: number; grow?: number;
+}
 
 export class Game {
   readonly canvas: HTMLCanvasElement;
@@ -38,7 +44,19 @@ export class Game {
   scene: Scene = 'title';
   frame = 0;
   camX = 0; camY = 0;
+  /** Screen shake frames left (amplitude eases out with it). */
   shake = 0;
+  /** Hit-stop: frames the whole play scene stays frozen (engine/feel.ts). */
+  hitStopT = 0;
+  /** Red vignette frames after Pip is hurt. */
+  hurtFlash = 0;
+  /** Camera state: eased look-ahead and the vertical focus (dead zone). */
+  private lookX = 0;
+  private focusY = 0;
+  private shakeX = 0;
+  private shakeY = 0;
+  /** Dialogue asked for during a hit-stop opens when the freeze ends (boss kills). */
+  private pendingSays: [Say[], (() => void) | undefined][] = [];
   /** Frames left on a Snow Globe freeze (enemies and ticket clocks stop). */
   freeze = 0;
   checkpoint = { x: 0, y: 0 };
@@ -101,6 +119,7 @@ export class Game {
     this.checkpoint = { ...this.level.start };
     this.levelHooks.length = 0;
     this.overlay = null;
+    this.hitStopT = 0; this.hurtFlash = 0; this.shake = 0; this.pendingSays = [];
     for (const init of levelInits) init(this);
     this.snapCamera();
     this.particles = [];
@@ -155,6 +174,7 @@ export class Game {
 
   /** Show dialogue lines (pauses play). Accepts script lines or ad-hoc {who, text}. */
   say(lines: Say[], done?: () => void): void {
+    if (this.hitStopT > 0 && this.scene === 'play') { this.pendingSays.push([lines, done]); return; }
     const prev: Scene = this.scene === 'dialogue' ? 'play' : this.scene;
     this.scene = 'dialogue';
     this.dialogue.show(lines, () => { this.scene = prev; done?.(); });
@@ -167,22 +187,62 @@ export class Game {
     }
   }
 
+  /** Dust puffs at Pip's feet (run start, turn, jump, land). dir: which way they drift (0 = both). */
+  dust(x: number, y: number, dir: number, n = 4): void {
+    for (let i = 0; i < n; i++) {
+      const side = dir !== 0 ? dir : (i % 2 ? 1 : -1);
+      const life = 14 + Math.random() * 10;
+      this.particles.push({
+        x: x + side * Math.random() * 3, y: y - 1 - Math.random() * 1.5,
+        vx: side * (0.3 + Math.random() * 0.9), vy: -0.15 - Math.random() * 0.35,
+        life, maxLife: life, color: i % 3 ? '#f4f8ff' : '#bcd0e8', g: 0, drag: 0.9, size: 1.5, grow: 0.06
+      });
+    }
+  }
+
+  /** Hit sparks flying away from a hit, in direction dir. */
+  sparks(x: number, y: number, dir: number, color: string, n = 6): void {
+    for (let i = 0; i < n; i++) {
+      const a = (Math.random() - 0.5) * 1.6 + (dir < 0 ? Math.PI : 0), v = 1.6 + Math.random() * 2.2;
+      const life = 8 + Math.random() * 8;
+      this.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.4, life, maxLife: life, color: i % 3 ? color : '#ffd447', g: 0.08, drag: 0.86, size: i % 2 ? 1 : 1.5 });
+    }
+  }
+
+  /** Death pop: a ring of puffs plus confetti. scale 2 for bosses. */
+  pop(x: number, y: number, scale = 1): void {
+    const n = 10 * scale;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, v = 1.4 * scale + Math.random() * 0.4;
+      const life = 16 + Math.random() * 6;
+      this.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life, maxLife: life, color: '#f4f8ff', g: 0, drag: 0.84, size: 2, grow: -0.06 });
+    }
+    this.burst(x, y, '#ff9cf0', 6 * scale, 1.5 * scale);
+    this.burst(x, y, '#ffd447', 4 * scale, 1.2 * scale);
+  }
+
+  /** Freeze the play scene for a few frames (keeps the longest request). */
+  hitStop(frames: number): void { this.hitStopT = Math.max(this.hitStopT, frames); }
+
   hurtPlayer(amount = 1, fromX?: number): void {
     const p = this.player;
     if (p.invuln > 0 || this.scene !== 'play') return;
     if (this.state.consumables.shield > 0) {
       this.state.consumables.shield--;
       p.invuln = 60;
+      this.hitStop(FEEL.HITSTOP_STOMP);
       this.toast('Hotfix Shield absorbed the hit!');
       this.burst(p.cx, p.cy, '#4fa3ff', 12);
       return;
     }
     this.state.hearts -= amount;
     this.state.level.hit = true;
-    p.invuln = 90;
-    p.vy = -3.5;
-    p.vx = fromX !== undefined ? (p.cx < fromX ? -2.5 : 2.5) : -p.face * 2.5;
-    this.shake = 8;
+    p.invuln = FEEL.HURT_IFRAMES;
+    p.knockback(fromX);
+    this.shake = Math.max(this.shake, FEEL.HURT_SHAKE);
+    this.hurtFlash = FEEL.HURT_FLASH;
+    this.hitStop(FEEL.HITSTOP_HURT);
+    this.sparks(p.cx, p.cy, fromX !== undefined ? (p.cx < fromX ? -1 : 1) : -p.face, '#ff3b3b', 6);
     play('hurt');
     if (this.state.hearts <= 0) this.respawn();
   }
@@ -199,6 +259,7 @@ export class Game {
     this.player.x = this.checkpoint.x;
     this.player.y = this.checkpoint.y;
     this.player.vx = this.player.vy = 0;
+    this.player.hurtT = 0;
     this.player.invuln = 90;
     this.toast(lost > 0 ? `Back to the checkpoint. Dropped ${lost} dust.` : 'Back to the checkpoint.');
     this.snapCamera();
@@ -247,11 +308,24 @@ export class Game {
   private updatePlay(): void {
     const s = this.state;
     s.level.timeMs += 1000 / 60;
+    if (this.hitStopT > 0) {
+      // Hit-stop: everything holds still (the clock keeps running); presses are kept for after.
+      this.hitStopT--;
+      this.player.bufferInput();
+      this.tickShake(); // the red hurt vignette holds through the freeze
+      if (this.hitStopT === 0 && this.pendingSays.length) {
+        const q = this.pendingSays; this.pendingSays = [];
+        for (const [lines, done] of q) this.say(lines, done);
+      }
+      this.hud.sync(this);
+      return;
+    }
     if (this.freeze > 0) this.freeze--;
     if (this.debug) this.debugKeys();
     this.level.update();
     this.player.update(this);
     for (const e of this.entities) if (!e.dead && (this.freeze === 0 || !e.enemy)) e.update(this);
+    for (const e of this.entities) if (!e.dead && e instanceof Enemy) e.tickFeel(this);
     for (const e of this.entities) {
       if (e.dead) continue;
       if (e.overlaps(this.player)) {
@@ -262,9 +336,14 @@ export class Game {
     for (const h of this.levelHooks) h(this);
     this.entities = this.entities.filter(e => !e.dead);
     this.level.entities = this.entities;
-    for (const p of this.particles) { p.x += p.vx; p.y += p.vy; p.vy += p.g; p.life--; }
+    for (const p of this.particles) {
+      p.x += p.vx; p.y += p.vy; p.vy += p.g; p.life--;
+      if (p.drag) { p.vx *= p.drag; p.vy *= p.drag; }
+      if (p.grow && p.size) p.size = Math.max(0.5, p.size + p.grow);
+    }
     this.particles = this.particles.filter(p => p.life > 0);
-    if (this.shake > 0) this.shake--;
+    if (this.hurtFlash > 0) this.hurtFlash--;
+    this.tickShake();
     this.followCamera();
     this.hud.sync(this);
   }
@@ -279,15 +358,38 @@ export class Game {
   }
 
   private snapCamera(): void {
-    this.camX = this.clampCamX(this.player.cx - VIEW_W / 2);
-    this.camY = this.clampCamY(this.player.cy - VIEW_H / 2);
+    this.lookX = this.player.face * FEEL.CAM_LOOK_AHEAD;
+    this.focusY = this.player.cy;
+    this.camX = this.clampCamX(this.player.cx + this.lookX - VIEW_W / 2);
+    this.camY = this.clampCamY(this.focusY - VIEW_H / 2 + FEEL.CAM_OFFSET_Y);
   }
 
+  /**
+   * Smooth follow. Horizontal: eased look-ahead in the facing direction (slides, never snaps).
+   * Vertical: a dead zone while airborne so hops don't move the camera; on the ground (or a
+   * ladder) the focus settles on Pip. Always clamped to the level.
+   */
   private followCamera(): void {
-    const tx = this.clampCamX(this.player.cx - VIEW_W / 2 + this.player.face * 12);
-    const ty = this.clampCamY(this.player.cy - VIEW_H / 2 - 8);
-    this.camX += (tx - this.camX) * 0.12;
-    this.camY += (ty - this.camY) * 0.12;
+    const p = this.player;
+    this.lookX += Math.max(-FEEL.CAM_LOOK_SPEED, Math.min(FEEL.CAM_LOOK_SPEED, p.face * FEEL.CAM_LOOK_AHEAD - this.lookX));
+    if (p.onGround || p.climbing) this.focusY += (p.cy - this.focusY) * 0.2;
+    else this.focusY = Math.max(p.cy - FEEL.CAM_DEAD_DOWN, Math.min(p.cy + FEEL.CAM_DEAD_UP, this.focusY));
+    const tx = this.clampCamX(p.cx + this.lookX - VIEW_W / 2);
+    const ty = this.clampCamY(this.focusY - VIEW_H / 2 + FEEL.CAM_OFFSET_Y);
+    this.camX += (tx - this.camX) * FEEL.CAM_LERP_X;
+    this.camY += (ty - this.camY) * FEEL.CAM_LERP_Y;
+    // Never let Pip leave the screen vertically, whatever the smoothing.
+    this.camY = Math.max(p.bottom + FEEL.CAM_EDGE_MARGIN - VIEW_H, Math.min(p.y - FEEL.CAM_EDGE_MARGIN, this.camY));
+    this.camX = this.clampCamX(this.camX);
+    this.camY = this.clampCamY(this.camY);
+  }
+
+  /** Shake offset for this frame: random, with amplitude easing out as the shake runs down. */
+  private tickShake(): void {
+    if (this.shake > 0) this.shake--;
+    const amp = this.shake > 0 ? Math.min(2.5, 0.5 + this.shake * 0.12) : 0;
+    this.shakeX = amp ? (Math.random() - 0.5) * 2 * amp : 0;
+    this.shakeY = amp ? (Math.random() - 0.5) * 2 * amp : 0;
   }
 
   private clampCamX(x: number): number { return Math.max(0, Math.min(this.level.widthPx - VIEW_W, x)); }
@@ -303,17 +405,17 @@ export class Game {
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     if (this.overlay?.render) { this.overlay.render(ctx, this); return; }
     if (!this.level) return;
-    const sx = this.shake ? (Math.random() - 0.5) * 3 : 0;
-    const sy = this.shake ? (Math.random() - 0.5) * 3 : 0;
-    // Camera snaps to screen pixels (half world units), not whole world units.
-    const cx = Math.round((this.camX + sx) * RENDER_SCALE) / RENDER_SCALE, cy = Math.round((this.camY + sy) * RENDER_SCALE) / RENDER_SCALE;
+    // Camera snaps to screen pixels (half world units), not whole world units; shake never shows outside the level.
+    const cx = Math.round(this.clampCamX(this.camX + this.shakeX) * RENDER_SCALE) / RENDER_SCALE;
+    const cy = Math.round(this.clampCamY(this.camY + this.shakeY) * RENDER_SCALE) / RENDER_SCALE;
     this.level.draw(ctx, cx, cy, VIEW_W, VIEW_H, this.frame);
     ctx.save();
     ctx.translate(-cx, -cy);
     const list = [...this.entities].sort((a, b) => a.layer - b.layer);
     for (const e of list) {
       if (e.x + e.w < cx - 32 || e.x > cx + VIEW_W + 32 || e.y > cy + VIEW_H + 32 || e.y + e.h < cy - 48) continue;
-      e.draw(ctx, this);
+      if (e instanceof Enemy && (e.hitFlash > 0 || e.squash > 0)) this.drawHitEnemy(ctx, e);
+      else e.draw(ctx, this);
     }
     this.player.draw(ctx, this);
     // Interaction prompt: a key cap with E above whatever E would use, plus what it does.
@@ -330,7 +432,13 @@ export class Game {
       ctx.fillStyle = 'rgba(18,23,46,0.85)'; ctx.fillRect(bx + 12, by + 1.5, tw + 4, 8);
       ctx.fillStyle = '#ffd447'; ctx.textAlign = 'left'; ctx.fillText(label, bx + 14, by + 5.5);
     }
-    for (const p of this.particles) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); }
+    for (const p of this.particles) {
+      const sz = p.size ?? 1;
+      ctx.globalAlpha = p.maxLife ? Math.min(1, (p.life / p.maxLife) * 2) : 1;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(Math.round((p.x - sz / 2) * 2) / 2, Math.round((p.y - sz / 2) * 2) / 2, sz, sz);
+    }
+    ctx.globalAlpha = 1;
     if (this.debug) {
       ctx.strokeStyle = 'rgba(255,0,0,0.6)';
       ctx.strokeRect(this.player.x + 0.5, this.player.y + 0.5, this.player.w, this.player.h);
@@ -338,6 +446,27 @@ export class Game {
     }
     ctx.restore();
     if (this.freeze > 0) { ctx.fillStyle = 'rgba(160,220,255,0.18)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
+    if (this.hurtFlash > 0) {
+      // Red vignette for a couple of frames when Pip is hurt.
+      const k = this.hurtFlash / FEEL.HURT_FLASH;
+      const g = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.35, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.62);
+      g.addColorStop(0, 'rgba(216,40,60,0)');
+      g.addColorStop(1, `rgba(216,40,60,${(0.55 * k).toFixed(3)})`);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
+  }
+
+  /** An enemy mid hit reaction: squashed around its feet, drawn white while flashing. */
+  private drawHitEnemy(ctx: CanvasRenderingContext2D, e: Enemy): void {
+    ctx.save();
+    if (e.squash > 0) {
+      ctx.translate(e.cx, e.bottom);
+      ctx.scale(1 + e.squash, 1 - e.squash * 0.7);
+      ctx.translate(-e.cx, -e.bottom);
+    }
+    if (e.hitFlash > 0 && 'filter' in ctx) ctx.filter = 'brightness(0) invert(1)';
+    e.draw(ctx, this);
+    ctx.restore();
   }
 
   /** Tile coordinate helpers for entities. */
