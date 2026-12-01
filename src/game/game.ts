@@ -6,6 +6,7 @@ import { Level, LEVELS } from '../world/level';
 import { TILE } from '../world/tiles';
 import { Player } from '../entities/player';
 import type { Entity } from '../entities/entity';
+import { CHAR_DETAIL } from '../sprites/index';
 import { RunState, newLevelStats } from './state';
 import { Hud } from './hud';
 import { Dialogue, type Say } from './dialogue';
@@ -469,7 +470,9 @@ export class Game {
     // Interaction prompt: a key cap with E above whatever E would use, plus what it does.
     const target = this.scene === 'play' ? this.player.useTarget(this) : undefined;
     if (target) {
-      const bx = Math.round(target.cx) - 5, by = Math.round(target.y) - 16 + (((this.frame >> 4) % 2) ? 0 : -1);
+      // Characters you talk to are drawn at the character detail scale: clear their heads.
+      const tall = target.useLabel === 'Talk' ? CHAR_DETAIL : 1;
+      const bx = Math.round(target.cx) - 5, by = Math.round(target.bottom - (target.h + 16) * tall) + (((this.frame >> 4) % 2) ? 0 : -1);
       ctx.fillStyle = '#12172e'; ctx.fillRect(bx - 0.5, by - 0.5, 11, 11);
       ctx.fillStyle = '#f4f8ff'; ctx.fillRect(bx, by, 10, 10);
       ctx.fillStyle = '#12172e'; ctx.font = '700 8px "Pixelify Sans", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

@@ -13,6 +13,7 @@ import { TILE } from '../../world/tiles';
 import type { Game } from '../../game/game';
 import { line } from '../../game/script';
 import { l3, ARENA } from './state';
+import { above } from '../../sprites/index';
 
 const COAL_G = 0.1;
 const GLINT_CYCLE = 260;
@@ -368,7 +369,7 @@ export class TicketBomb extends Entity {
     if (urgent && (game.frame >> 2) % 2) { ctx.fillStyle = '#ff4fd8'; ctx.fillRect(Math.round(this.x) - 1, Math.round(this.y) - 1, this.w + 2, this.h + 2); }
     drawSprite(ctx, 'ticket', this.cx, this.bottom + 1);
     if (this.landed) {
-      const x = Math.round(this.x), y = Math.round(this.y) - 5;
+      const x = Math.round(this.x), y = Math.round(above(this, 5));
       ctx.fillStyle = '#1a1220'; ctx.fillRect(x - 1, y - 1, 14, 4);
       ctx.fillStyle = this.fuse < 90 ? '#d8283c' : '#4fa3ff'; ctx.fillRect(x, y, Math.ceil((12 * this.fuse) / 300), 2);
     }

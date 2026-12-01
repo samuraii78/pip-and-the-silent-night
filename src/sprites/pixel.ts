@@ -34,22 +34,50 @@ const hex = (c: string): number => {
 const L = (() => { const v = [-0.5, -0.62, 0.6]; const n = Math.hypot(v[0], v[1], v[2]); return v.map(x => x / n); })();
 
 export class Art {
+  /**
+   * Detail scale for new Art: shapes are described in "design" pixels and rasterised at
+   * `detail` real pixels each. Characters use 1.5, so they come out taller with the same
+   * 1-pixel outlines and pixel size as the world (a re-draw, not an upscale).
+   */
+  static detail = 1;
+  /** Run `fn` with a detail scale for every Art it creates. */
+  static withDetail<T>(s: number, fn: () => T): T { const old = Art.detail; Art.detail = s; try { return fn(); } finally { Art.detail = old; } }
+
   /** 0 = transparent, else 0x1RRGGBB. */
   readonly px: Uint32Array;
-  constructor(readonly w: number, readonly h: number) { this.px = new Uint32Array(w * h); }
+  /** Real pixel size (design size × s). */
+  readonly w: number; readonly h: number;
+  /** Design size, as passed to the constructor. */
+  readonly dw: number; readonly dh: number;
+  readonly s: number;
+  constructor(w: number, h: number) {
+    this.s = Art.detail; this.dw = w; this.dh = h;
+    this.w = Math.round(w * this.s); this.h = Math.round(h * this.s);
+    this.px = new Uint32Array(this.w * this.h);
+  }
 
   inside(x: number, y: number): boolean { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
+  /** Real pixel read. */
   get(x: number, y: number): number { return this.inside(x, y) ? this.px[y * this.w + x] : 0; }
-  set(x: number, y: number, c: string | number): void {
-    x = Math.round(x); y = Math.round(y);
+  /** Real pixel write. */
+  setPx(x: number, y: number, c: string | number): void {
     if (!this.inside(x, y)) return;
     this.px[y * this.w + x] = typeof c === 'number' ? c : hex(c);
+  }
+  /** Design pixel write: one block of s×s real pixels (1 or 2 at s = 1.5). */
+  set(x: number, y: number, c: string | number): void {
+    x = Math.round(x); y = Math.round(y);
+    const s = this.s, v = typeof c === 'number' ? c : hex(c);
+    if (s === 1) { if (this.inside(x, y)) this.px[y * this.w + x] = v; return; }
+    const x0 = Math.round(x * s), x1 = Math.round((x + 1) * s), y0 = Math.round(y * s), y1 = Math.round((y + 1) * s);
+    for (let yy = y0; yy < y1; yy++) for (let xx = x0; xx < x1; xx++) if (this.inside(xx, yy)) this.px[yy * this.w + xx] = v;
   }
   clear(x: number, y: number): void { if (this.inside(x, y)) this.px[y * this.w + x] = 0; }
 
   // ---------- masks ----------
   mask(): Mask { return new Uint8Array(this.w * this.h); }
   ellipseMask(cx: number, cy: number, rx: number, ry: number): Mask {
+    const s = this.s; cx *= s; cy *= s; rx *= s; ry *= s;
     const m = this.mask();
     for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
       const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry;
@@ -59,6 +87,7 @@ export class Art {
   }
   rectMask(x0: number, y0: number, w: number, h: number, r = 0): Mask {
     x0 = Math.round(x0); y0 = Math.round(y0); w = Math.round(w); h = Math.round(h);
+    if (this.s !== 1) { const s = this.s; const X1 = Math.round((x0 + w) * s), Y1 = Math.round((y0 + h) * s); x0 = Math.round(x0 * s); y0 = Math.round(y0 * s); w = X1 - x0; h = Y1 - y0; r = Math.round(r * s); }
     const m = this.mask();
     for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
       if (!this.inside(x, y)) continue;
@@ -72,6 +101,7 @@ export class Art {
     return m;
   }
   polyMask(pts: number[]): Mask {
+    if (this.s !== 1) pts = pts.map(v => v * this.s);
     const m = this.mask();
     const n = pts.length / 2;
     for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
@@ -87,6 +117,7 @@ export class Art {
   }
   /** Thick line with round ends (limbs, poles, handles). */
   capsuleMask(x0: number, y0: number, x1: number, y1: number, r: number): Mask {
+    const s = this.s; x0 *= s; y0 *= s; x1 *= s; y1 *= s; r *= s;
     const m = this.mask();
     const dx = x1 - x0, dy = y1 - y0, len2 = dx * dx + dy * dy || 1;
     for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
@@ -189,9 +220,10 @@ export class Art {
   }
   /** Copy another Art on top (non-transparent pixels only). */
   blit(src: Art, dx: number, dy: number, flip = false): this {
+    const ox = Math.round(dx * this.s), oy = Math.round(dy * this.s);
     for (let y = 0; y < src.h; y++) for (let x = 0; x < src.w; x++) {
       const c = src.px[y * src.w + x];
-      if (c) this.set(dx + (flip ? src.w - 1 - x : x), dy + y, c);
+      if (c) this.setPx(ox + (flip ? src.w - 1 - x : x), oy + y, c);
     }
     return this;
   }
@@ -201,8 +233,8 @@ export class Art {
     for (let i = 0; i < this.px.length; i++) { const r = m.get(this.px[i]); if (r) this.px[i] = r; }
     return this;
   }
-  clone(): Art { const a = new Art(this.w, this.h); a.px.set(this.px); return a; }
-  flipped(): Art { const a = new Art(this.w, this.h); a.blit(this, 0, 0, true); return a; }
+  clone(): Art { const a = Art.withDetail(this.s, () => new Art(this.dw, this.dh)); a.px.set(this.px); return a; }
+  flipped(): Art { const a = Art.withDetail(this.s, () => new Art(this.dw, this.dh)); a.blit(this, 0, 0, true); return a; }
   /** Bounding box of opaque pixels, or null when empty. */
   bounds(): { x0: number; y0: number; x1: number; y1: number } | null {
     let x0 = this.w, y0 = this.h, x1 = -1, y1 = -1;

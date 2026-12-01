@@ -1,6 +1,6 @@
 // Registry of every HD sprite: name -> art (+ how callers scale it), and the animations.
-import type { Art } from './pixel';
-import { pipFrames } from './pip';
+import { Art } from './pixel';
+import { pipFrames, swoosh } from './pip';
 import { enemyFrames } from './enemies';
 import { bossFrames } from './bosses';
 import { npcFrames } from './npcs';
@@ -20,14 +20,31 @@ function anim(base: string, n: number, ticks: number, frames?: string[]): void {
   ANIMS[base] = { frames: frames ?? Array.from({ length: n }, (_, i) => `${base}_${i}`), ticks };
 }
 
+/**
+ * Characters are re-drawn at 1.5x detail: same shapes, rasterised finer, so they stand
+ * about 1.8 tiles tall at the world's pixel size; bosses get the same so they keep their
+ * size over Pip. Items, projectiles, bugs and bats stay at 1x. Gameplay hitboxes are unchanged.
+ */
+export const CHAR_DETAIL = 1.5;
+/**
+ * The y that used to be `dy` above an entity's hitbox top, for art drawn at CHAR_DETAIL:
+ * measured up from the feet and scaled, so overlays (health bars, badges, stun stars)
+ * clear the taller sprites.
+ */
+export function above(e: { y: number; h: number }, dy: number): number { return e.y + e.h - (e.h + dy) * CHAR_DETAIL; }
+const CHAR_ENEMIES = /^(snowman|nutcracker|yeti|ghost|imp|phish)/;
+
 export function buildAll(): Record<string, HdDef> {
   const out: Record<string, HdDef> = {};
   const add = (frames: Record<string, Art>, extra: Partial<HdDef> = {}) => { for (const [k, art] of Object.entries(frames)) out[k] = { art, ...extra }; };
-  add(pipFrames());
-  add(enemyFrames());
-  add(bossFrames(), { nominal: 2 });
+  add(Art.withDetail(CHAR_DETAIL, pipFrames));
+  // The swoosh is sized to the hammer's reach in world units, so it stays at 1x.
+  add({ swoosh: swoosh(false), swoosh_down: swoosh(true) });
+  const e1 = enemyFrames(), eC = Art.withDetail(CHAR_DETAIL, enemyFrames);
+  add(Object.fromEntries(Object.entries(e1).map(([k, a]) => [k, CHAR_ENEMIES.test(k) && k !== 'snowball' ? eC[k] : a])));
+  add(Art.withDetail(CHAR_DETAIL, bossFrames), { nominal: 2 });
   for (const k of ['coal_shield_0', 'coal_shield_1']) out[k].nominal = 1;
-  add(npcFrames());
+  add(Art.withDetail(CHAR_DETAIL, npcFrames));
   add(itemFrames());
   for (const k of Object.keys(out)) if (k.startsWith('dispenser')) out[k].nominal = 0.5;
   return out;

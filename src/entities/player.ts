@@ -7,6 +7,7 @@ import * as F from '../engine/feel';
 import { TILE, tileDef } from '../world/tiles';
 import { zapperOn } from '../world/level';
 import { drawSprite, sprite, spriteHd, hasHdSprite, SPR, anim } from '../engine/sprites';
+import { CHAR_DETAIL } from '../sprites/index';
 import type { Game } from '../game/game';
 import { updateGadgets } from '../game/gadgets';
 
@@ -455,7 +456,8 @@ export class Player extends Entity {
     const a0 = -2.0, a1 = this.swingDown ? 1.9 : 1.2;
     const ang = a0 + (a1 - a0) * ease; // 0 = straight forward, negative = up
     ctx.save();
-    ctx.translate(this.cx + this.face * 2, this.y + 7);
+    // Pivot at Pip's shoulder: 7 design px above his feet, times the character detail scale.
+    ctx.translate(this.cx + this.face * 2, this.bottom - 7 * CHAR_DETAIL);
     ctx.scale(this.face, 1);
     // Swoosh: a crescent along the swept arc, fading after the active window.
     const fade = age <= F.SWING_ACTIVE ? 1 : Math.max(0, 1 - (age - F.SWING_ACTIVE) / 4);
@@ -478,10 +480,11 @@ export class Player extends Entity {
         ctx.globalAlpha = 1;
       }
     }
-    // 2x hammer art (16x28, handle end at art 4,27), drawn at half size so it lands on screen pixels.
+    // 2x hammer art (16x28 design px, handle end at 4,27), at the character detail scale,
+    // drawn at half size so it lands on screen pixels.
     const img = spriteHd('hammer_held');
     ctx.rotate(ang + Math.PI / 2);
-    ctx.drawImage(img, -2, -img.height / 2, img.width / 2, img.height / 2);
+    ctx.drawImage(img, -2 * CHAR_DETAIL, -img.height / 2, img.width / 2, img.height / 2);
     ctx.restore();
   }
 }

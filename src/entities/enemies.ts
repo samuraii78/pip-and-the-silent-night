@@ -7,6 +7,7 @@ import { TILE } from '../world/tiles';
 import type { Game } from '../game/game';
 import { line } from '../game/script';
 import * as FEEL from '../engine/feel';
+import { above } from '../sprites/index';
 
 /** Damage each source deals, from the design (03 · Enemies). 0 = immune. */
 export type DamageTable = Partial<Record<DamageSource, number>>;
@@ -286,8 +287,8 @@ class PhishingElf extends Enemy {
   draw(ctx: CanvasRenderingContext2D, game: Game): void {
     super.draw(ctx, game);
     if (!this.unmasked && !game.state.has('goggles')) {
-      ctx.fillStyle = '#f4f8ff'; ctx.fillRect(Math.round(this.x) - 4, Math.round(this.y) - 9, 20, 7);
-      ctx.fillStyle = '#d8283c'; ctx.fillRect(Math.round(this.x) - 2, Math.round(this.y) - 7, 16, 1); ctx.fillRect(Math.round(this.x) - 2, Math.round(this.y) - 5, 10, 1);
+      ctx.fillStyle = '#f4f8ff'; ctx.fillRect(Math.round(this.x) - 4, Math.round(above(this, 9)), 20, 7);
+      ctx.fillStyle = '#d8283c'; ctx.fillRect(Math.round(this.x) - 2, Math.round(above(this, 7)), 16, 1); ctx.fillRect(Math.round(this.x) - 2, Math.round(above(this, 5)), 10, 1);
     } else if (game.state.has('goggles')) { ctx.strokeStyle = '#ff3b3b'; ctx.strokeRect(Math.round(this.x) - 1.5, Math.round(this.y) - 1.5, this.w + 3, this.h + 3); }
   }
 }
@@ -366,7 +367,7 @@ export class Boss extends Enemy {
     if (this.flash > 0 && this.flash % 2) return;
     drawSprite(ctx, this.frameName(game), this.cx, this.bottom + 1, this.face < 0, 2);
     if (this.awake) {
-      const w = 40, x = Math.round(this.cx - w / 2), y = Math.round(this.y) - 8;
+      const w = 40, x = Math.round(this.cx - w / 2), y = Math.round(above(this, 8));
       ctx.fillStyle = '#1a1220'; ctx.fillRect(x - 1, y - 1, w + 2, 4);
       ctx.fillStyle = '#c43cff'; ctx.fillRect(x, y, Math.round((w * this.hp) / this.maxHp), 2);
     }

@@ -115,7 +115,7 @@ export function portrait(name: string): HTMLCanvasElement {
   const out = document.createElement('canvas');
   if (x1 < 0) { portraits.set(name, out); return out; }
   // Tall sprites: take the top square (the head); wide ones: the whole width.
-  const size = Math.min(Math.max(x1 - x0 + 1, 24), y1 - y0 + 1, 40);
+  const size = Math.min(Math.max(x1 - x0 + 1, 36), y1 - y0 + 1, 60);
   const cx = Math.round((x0 + x1 + 1) / 2);
   out.width = size; out.height = size;
   out.getContext('2d')!.drawImage(src, cx - Math.round(size / 2), y0, size, size, 0, 0, size, size);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildAll, ANIMS } from '../src/sprites/index';
+import { buildAll, ANIMS, CHAR_DETAIL } from '../src/sprites/index';
 import { SPR, ALIAS } from '../src/engine/sprites';
 import { exportSprites } from '../src/sprites/export';
 import exported from '../docs/export/sprites-hd.json?raw';
@@ -18,12 +18,13 @@ describe('HD sprites', () => {
     }
   });
 
-  it('give Pip one 64x48 canvas with feet on the same row in every grounded frame', () => {
+  it('give Pip one 64x48 design canvas (drawn at the character detail scale) with feet on the same row in every grounded frame', () => {
+    const k = CHAR_DETAIL;
     const pip = Object.keys(defs).filter(n => n.startsWith('pip'));
-    for (const n of pip) expect([defs[n].art.w, defs[n].art.h], n).toEqual([64, 48]);
+    for (const n of pip) expect([defs[n].art.dw, defs[n].art.dh], n).toEqual([64, 48]);
     for (const n of ['pip', 'pip_idle_1', 'pip_idle_2', 'pip_land', 'pip_skid', 'pip_swing', ...Array.from({ length: 8 }, (_, i) => `pip_run${i + 1}`)]) {
-      expect(defs[n].art.bounds()!.y1, n).toBeGreaterThanOrEqual(44);
-      expect(defs[n].art.bounds()!.y1, n).toBeLessThanOrEqual(46);
+      expect(defs[n].art.bounds()!.y1, n).toBeGreaterThanOrEqual(Math.floor(44 * k));
+      expect(defs[n].art.bounds()!.y1, n).toBeLessThanOrEqual(Math.ceil(47 * k) - 1);
     }
   });
 

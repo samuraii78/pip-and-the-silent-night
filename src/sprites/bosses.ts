@@ -35,8 +35,8 @@ export function queen(pose: { step?: number; lay?: number; stun?: boolean; sleep
   const abx = 26, aby = 48 + by + (lay ? 3 : 0);
   a.ellipse(abx, aby, 20, 14 - (lay ? 1 : 0), SHELL);
   const m = a.ellipseMask(abx, aby, 20, 14);
-  for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) if (m[y * a.w + x] && (x + 3) % 8 === 0) {
-    const c = a.get(x, y); if (c) a.set(x, y, SHELL[1]);
+  for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) if (m[y * a.w + x] && (Math.floor(x / a.s) + 3) % 8 === 0) {
+    const c = a.get(x, y); if (c) a.setPx(x, y, SHELL[1]);
   }
   a.set(18, aby - 8, GREEN[3]); a.set(19, aby - 8, GREEN[3]); a.set(28, aby - 4, GREEN[3]); a.set(12, aby + 2, GREEN[2]);
   if (lay) a.ellipse(8, aby + 8, 4, 5, LILAC);

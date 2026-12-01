@@ -8,6 +8,7 @@ import { TILE } from '../../world/tiles';
 import type { Game } from '../../game/game';
 import { line } from '../../game/script';
 import { l2 } from './state';
+import { above } from '../../sprites/index';
 
 /** Arena geometry (tile columns). The gate closes behind Pip when the fight starts. */
 export const ARENA = { gateX: 79, gateTop: 8, floorY: 12, left: 80, right: 95, wakeX: 80 };
@@ -257,23 +258,23 @@ export class GrumpYeti extends Boss {
       ctx.fillStyle = '#f4f8ff';
       const zt = (game.frame >> 4) % 3;
       ctx.font = '8px monospace';
-      ctx.fillText('z', Math.round(this.x + this.w + 2 + zt * 3), Math.round(this.y - 2 - zt * 4));
+      ctx.fillText('z', Math.round(this.x + this.w + 2 + zt * 3), Math.round(above(this, 2) - zt * 4));
     }
     if (this.mode === 'windup' && (this.modeT >> 3) % 2 === 0) {
       // Readable tell: a "!" over her head before every charge.
       ctx.fillStyle = '#ffd447';
-      const ex = Math.round(this.cx) - 1, ey = Math.round(this.y) - 26;
+      const ex = Math.round(this.cx) - 1, ey = Math.round(above(this, 26));
       ctx.fillRect(ex, ey, 3, 7); ctx.fillRect(ex, ey + 9, 3, 3);
     }
     if (this.stunned) {
       for (let i = 0; i < 3; i++) {
         const a = game.frame / 8 + (i * Math.PI * 2) / 3;
         ctx.fillStyle = i % 2 ? '#ffd447' : '#f4f8ff';
-        ctx.fillRect(Math.round(this.cx + Math.cos(a) * 12), Math.round(this.y - 10 + Math.sin(a) * 3), 2, 2);
+        ctx.fillRect(Math.round(this.cx + Math.cos(a) * 12), Math.round(above(this, 10) + Math.sin(a) * 3), 2, 2);
       }
     }
     if (this.awake || this.hp < this.maxHp) {
-      const w = 40, bx = Math.round(this.cx - w / 2), by = Math.round(this.y) - 14;
+      const w = 40, bx = Math.round(this.cx - w / 2), by = Math.round(above(this, 14));
       ctx.fillStyle = '#1a1220'; ctx.fillRect(bx - 1, by - 1, w + 2, 4);
       ctx.fillStyle = this.stunned ? '#ffd447' : '#c43cff'; ctx.fillRect(bx, by, Math.round((w * this.hp) / this.maxHp), 2);
     }

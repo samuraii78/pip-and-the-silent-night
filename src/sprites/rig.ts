@@ -97,7 +97,7 @@ export function drawLeg(a: Art, b: Build, l: Limb, near: boolean, look: LegLook,
   a.paint(join(a.capsuleMask(j.root[0], j.root[1], j.mid[0], j.mid[1], b.legR), a.capsuleMask(j.mid[0], j.mid[1], j.end[0], j.end[1], b.legR * 0.92)), lr, o);
   if (look.stripes) {
     const m1 = a.capsuleMask(j.root[0], j.root[1], j.mid[0], j.mid[1], b.legR - 0.5), m2 = a.capsuleMask(j.mid[0], j.mid[1], j.end[0], j.end[1], b.legR - 0.5);
-    for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) if ((m1[y * a.w + x] || m2[y * a.w + x]) && y % 3 === 0) a.set(x, y, look.stripes[near ? 2 : 1]);
+    for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) if ((m1[y * a.w + x] || m2[y * a.w + x]) && Math.floor(y / a.s) % 3 === 0) a.setPx(x, y, look.stripes[near ? 2 : 1]);
   }
   look.foot(a, j.end, near);
   return j.end;

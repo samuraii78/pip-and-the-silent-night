@@ -17,6 +17,7 @@ import { TILE } from '../../world/tiles';
 import type { Game } from '../../game/game';
 import { line } from '../../game/script';
 import { l1 } from './state';
+import { above } from '../../sprites/index';
 
 export const LAY_EVERY = 600;      // frames (~10 s)
 export const HATCH_AFTER = 180;    // frames (3 s)
@@ -274,18 +275,18 @@ export class QueenRegression extends Boss {
     if (vul && (game.frame >> 3) % 2) {
       ctx.fillStyle = '#ffffff';
       const crownX = Math.round(this.cx + (flip ? 3 : -3));
-      ctx.fillRect(crownX - 1, Math.round(this.y) - 5, 3, 1);
-      ctx.fillRect(crownX, Math.round(this.y) - 6, 1, 3);
+      ctx.fillRect(crownX - 1, Math.round(above(this, 5)), 3, 1);
+      ctx.fillRect(crownX, Math.round(above(this, 6)), 1, 3);
     }
     if (stunned) {
       for (let i = 0; i < 3; i++) {
         const a = game.frame / 10 + (i * Math.PI * 2) / 3;
         ctx.fillStyle = i % 2 ? '#ffd447' : '#f4f8ff';
-        ctx.fillRect(Math.round(this.cx + Math.cos(a) * 12), Math.round(this.y - 8 + Math.sin(a) * 3), 2, 2);
+        ctx.fillRect(Math.round(this.cx + Math.cos(a) * 12), Math.round(above(this, 8) + Math.sin(a) * 3), 2, 2);
       }
     }
     if (this.awake) {
-      const w = 40, x = Math.round(this.cx - w / 2), y = Math.round(this.y) - 14;
+      const w = 40, x = Math.round(this.cx - w / 2), y = Math.round(above(this, 14));
       ctx.fillStyle = '#1a1220'; ctx.fillRect(x - 1, y - 1, w + 2, 4);
       ctx.fillStyle = '#c43cff'; ctx.fillRect(x, y, Math.round((w * Math.max(0, this.hp)) / this.maxHp), 2);
     }

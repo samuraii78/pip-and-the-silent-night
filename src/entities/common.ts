@@ -6,6 +6,7 @@ import { TILE, type ToolId } from '../world/tiles';
 import type { Game } from '../game/game';
 import { line, lines } from '../game/script';
 import { openStore } from '../game/store';
+import { above } from '../sprites/index';
 
 const bob = (t: number) => Math.round(Math.sin(t / 12) * 1.5);
 
@@ -121,8 +122,8 @@ export class Npc extends Entity {
   draw(ctx: CanvasRenderingContext2D, game: Game): void {
     drawSprite(ctx, anim(this.spriteName, game.frame + Math.round(this.x)), this.cx, this.bottom + 1, game.player.cx < this.cx);
     if (this.overlaps({ x: game.player.x - 6, y: game.player.y - 4, w: game.player.w + 12, h: game.player.h + 8 })) {
-      ctx.fillStyle = '#f4f8ff'; ctx.fillRect(Math.round(this.cx) - 4, Math.round(this.y) - 10, 8, 7);
-      ctx.fillStyle = '#12172e'; ctx.fillRect(Math.round(this.cx) - 2, Math.round(this.y) - 8, 4, 1); ctx.fillRect(Math.round(this.cx) - 2, Math.round(this.y) - 6, 4, 1);
+      ctx.fillStyle = '#f4f8ff'; ctx.fillRect(Math.round(this.cx) - 4, Math.round(above(this, 10)), 8, 7);
+      ctx.fillStyle = '#12172e'; ctx.fillRect(Math.round(this.cx) - 2, Math.round(above(this, 8)), 4, 1); ctx.fillRect(Math.round(this.cx) - 2, Math.round(above(this, 6)), 4, 1);
     }
   }
 }

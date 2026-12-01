@@ -62,10 +62,10 @@ export function hammerArt(a: Art, hx: number, hy: number, deg: number, flip = fa
   const m = a.polyMask(pts);
   for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) {
     if (!m[y * a.w + x]) continue;
-    const u = (x - tx) * px + (y - ty) * py;
-    if (Math.abs(((u + 20) % 4) - 2) < 0.9 && !(x === Math.round(tx) && y === Math.round(ty))) {
+    const u = (x / a.s - tx) * px + (y / a.s - ty) * py;
+    if (Math.abs(((u + 20) % 4) - 2) < 0.9 && !(Math.floor(x / a.s) === Math.round(tx) && Math.floor(y / a.s) === Math.round(ty))) {
       const cur = a.get(x, y);
-      if (cur) a.set(x, y, cur === (0x1000000 | parseInt(RED[1].slice(1), 16)) ? SNOW[1] : SNOW[3]);
+      if (cur) a.setPx(x, y, cur === (0x1000000 | parseInt(RED[1].slice(1), 16)) ? SNOW[1] : SNOW[3]);
     }
   }
 }
@@ -104,7 +104,7 @@ export function pip(p: PipPose = {}): Art {
     // striped stocking
     a.capsule(hx, hipY, fx, fy - 1, 1.6, front ? SNOW : SNOW, { shade: front ? 'bevel' : 1 });
     const m = a.capsuleMask(hx, hipY, fx, fy - 1, 1.6);
-    for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) if (m[y * a.w + x] && ((y + 20 - by) % 3 === 0)) a.set(x, y, front ? RED[2] : RED[1]);
+    for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) if (m[y * a.w + x] && ((Math.floor(y / a.s) + 20 - by) % 3 === 0)) a.setPx(x, y, front ? RED[2] : RED[1]);
     // curly elf boot
     const dir = back ? 0 : 1;
     a.ellipse(fx + dir * 1, fy, 3.2, 2.2, front ? ELF : ['#0a2a22', '#0f5a36', '#177a46', '#2fb44e', '#7ee35c'], { shade: 'soft' });
