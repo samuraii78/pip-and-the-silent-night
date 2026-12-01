@@ -134,7 +134,7 @@ export class AudioEngine {
         this.applyVolumes(true);
         this.timer = window.setInterval(() => this.tick(), TICK_MS);
         // Start whatever the game asked for before the unlock.
-        if (this.songId && !this.song) { const id = this.songId; this.songId = null; this.setSong(id, 0.5); }
+        if (this.songId && !this.song) { const id = this.songId; this.songId = null; this.setSong(id, 0.1); }
         if (this.ambWanted) { const a = this.ambWanted; this.ambWanted = null; this.setAmbience(a); }
       }
       const ctx = this.g.ctx as AudioContext;

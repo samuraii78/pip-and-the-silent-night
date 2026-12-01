@@ -21,7 +21,9 @@ function stepTable(song: CompiledSong): (StepHit[] | null)[] {
 export class SongPlayer {
   readonly song: CompiledSong;
   readonly out: GainNode;
-  readonly startTime: number;
+  startTime: number;
+  /** Has anything been scheduled yet? */
+  private begun = false;
   private synth: Synth;
   private outs: Out[] = [];
   private layerGain = new Map<string, GainNode>();
@@ -104,6 +106,9 @@ export class SongPlayer {
   /** Schedule every note that starts before `until` (AudioContext time). */
   scheduleUntil(until: number, now = -Infinity): void {
     if (this.stopped) return;
+    // First pass running late (e.g. the AudioContext's clock jumped while it woke up on the
+    // first key press): start from now rather than dropping the opening notes as late.
+    if (!this.begun) { this.begun = true; if (now > this.startTime - 0.01) this.startTime = now + 0.03; }
     const s = this.song;
     const dur = s.stepDur;
     const swing = s.song.swing || 0;

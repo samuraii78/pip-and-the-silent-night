@@ -1,6 +1,6 @@
 // The game: fixed-step loop, scenes, camera, entities, damage, respawn.
 import { input } from '../engine/input';
-import { play, toggleMute, toggleMusic, prefillMusic, type Sfx } from '../engine/audio';
+import { play, toggleMute, toggleMusic, prefillMusic, startLevelMusic, type Sfx } from '../engine/audio';
 import { audioFrame } from '../audio/director';
 import { Level, LEVELS } from '../world/level';
 import { TILE } from '../world/tiles';
@@ -117,8 +117,9 @@ export class Game {
     this.state.level = newLevelStats();
     this.state.hearts = this.state.maxHearts;
     // Building a level and painting its art blocks the main thread for about a second.
-    // Queue the music past it first, and paint now rather than on the first frame of the
-    // level's song, so neither song stutters.
+    // Switch to the level's song first (short fade) and queue it past the build, so the
+    // music starts on the key press instead of after the load, and never stutters.
+    startLevelMusic(id);
     prefillMusic(2.5);
     this.level = new Level(id, this.mazeVariant);
     this.level.art.layerCanvas();
