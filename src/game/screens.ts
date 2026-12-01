@@ -7,6 +7,7 @@ import type { input as Input } from '../engine/input';
 import { fmtTime, fmtTimePrecise, escapeHtml } from './hud';
 import { fetchScores, fetchTimes, submitScore } from '../api/leaderboard';
 import { line } from './script';
+import { bonusButtons, bonusMenu } from './bonus';
 
 const CHALLENGE_NAMES: Record<string, string[]> = {
   '1': ['Find all 7 gifts', 'Solve both puzzles', 'Squash every Glitch Bug', 'Close both tickets inside SLA', 'Finish without being hit'],
@@ -98,9 +99,11 @@ export class Screens {
       </div>
       <h2>Challenges</h2>
       <ul class="challenges">${names.map((n, i) => `<li class="${ch[i] ? 'done' : ''}">${ch[i] ? '★' : '☆'} ${escapeHtml(n)}${ch[i] ? ' <em>bonus round unlocked</em>' : ''}</li>`).join('')}</ul>
-      <p class="note">Bonus rounds and stores arrive with the Economy milestone.</p>
-      <div class="buttons"><button data-act="confirm" class="primary">${next ? 'Next level ▶' : 'Finish'}</button></div>`,
+      ${ch.some(Boolean) ? '<p class="note">Each challenge unlocks a bonus round. Rounds pay pixie dust the first time. ↑ ↓ choose · Enter play.</p>' : ''}
+      <div class="buttons">${bonusButtons(game)}<button data-act="confirm" class="primary">${next ? 'Next level ▶' : 'Finish'}</button></div>`,
       () => { this.close(); if (next) next(); else this.title(); });
+    game.scene = 'clear';
+    bonusMenu(game, this.el, () => this.levelClear(game, next));
   }
 
   pause(resume: () => void): void {
