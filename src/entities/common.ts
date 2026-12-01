@@ -1,7 +1,7 @@
 // Shared entities for every level: pickups, NPCs, checkpoints, exits, tickets,
 // hazards and placeholder markers that level sessions replace with real behaviour.
 import { Entity, registerEntity } from './entity';
-import { drawSprite } from '../engine/sprites';
+import { drawSprite, anim } from '../engine/sprites';
 import { TILE, type ToolId } from '../world/tiles';
 import type { Game } from '../game/game';
 import { line, lines } from '../game/script';
@@ -33,7 +33,7 @@ class Dust extends Entity {
   kind = 'dust';
   constructor(x: number, y: number) { super(x + 4, y + 4); this.w = 8; this.h = 8; this.t = x * 3; }
   onTouch(game: Game): void { this.dead = true; game.state.addDust(1); game.sfx('dust'); game.burst(this.cx, this.cy, '#ff9cf0', 4, 1); }
-  draw(ctx: CanvasRenderingContext2D): void { drawSprite(ctx, 'dust', this.cx, this.bottom + bob(this.t)); }
+  draw(ctx: CanvasRenderingContext2D): void { drawSprite(ctx, anim('dust', this.t), this.cx, this.bottom + bob(this.t)); }
 }
 registerEntity('*', (x, y) => new Dust(x, y));
 
@@ -75,11 +75,7 @@ class Chest extends Entity {
     game.toast('Treasure chest: +15 pixie dust!');
   }
   draw(ctx: CanvasRenderingContext2D): void {
-    const x = Math.round(this.x), y = Math.round(this.y);
-    ctx.fillStyle = '#5a3620'; ctx.fillRect(x, y + 4, 14, 8);
-    ctx.fillStyle = '#e0a030'; ctx.fillRect(x, this.opened ? y - 2 : y, 14, 5);
-    ctx.fillStyle = '#ffd447'; ctx.fillRect(x + 6, y + 4, 2, 3);
-    if (this.opened) { ctx.fillStyle = '#ff9cf0'; ctx.fillRect(x + 3, y + 3, 8, 1); }
+    drawSprite(ctx, this.opened ? 'chest_open' : 'chest', this.cx, this.bottom);
   }
 }
 registerEntity('Q', (x, y) => new Chest(x, y));
@@ -102,10 +98,7 @@ class Sign extends Entity {
     game.say([{ who: 'Sign', text: this.text }]);
   }
   draw(ctx: CanvasRenderingContext2D): void {
-    const x = Math.round(this.x), y = Math.round(this.y);
-    ctx.fillStyle = '#5a3620'; ctx.fillRect(x + 5, y + 6, 2, 8);
-    ctx.fillStyle = '#c8a070'; ctx.fillRect(x, y, 12, 7);
-    ctx.fillStyle = '#5a3620'; ctx.fillRect(x + 2, y + 2, 8, 1); ctx.fillRect(x + 2, y + 4, 6, 1);
+    drawSprite(ctx, 'notice', this.cx, this.bottom);
   }
 }
 registerEntity('n', (x, y) => new Sign(x, y));
@@ -126,7 +119,7 @@ export class Npc extends Entity {
     game.say(ids.map(id => line(id)));
   }
   draw(ctx: CanvasRenderingContext2D, game: Game): void {
-    drawSprite(ctx, this.spriteName, this.cx, this.bottom + 1, game.player.cx < this.cx);
+    drawSprite(ctx, anim(this.spriteName, game.frame + Math.round(this.x)), this.cx, this.bottom + 1, game.player.cx < this.cx);
     if (this.overlaps({ x: game.player.x - 6, y: game.player.y - 4, w: game.player.w + 12, h: game.player.h + 8 })) {
       ctx.fillStyle = '#f4f8ff'; ctx.fillRect(Math.round(this.cx) - 4, Math.round(this.y) - 10, 8, 7);
       ctx.fillStyle = '#12172e'; ctx.fillRect(Math.round(this.cx) - 2, Math.round(this.y) - 8, 4, 1); ctx.fillRect(Math.round(this.cx) - 2, Math.round(this.y) - 6, 4, 1);
@@ -154,7 +147,7 @@ export class StoreStand extends Entity {
     ctx.fillStyle = '#a0683c'; ctx.fillRect(x - 6, y + 6, 26, 8);
     ctx.fillStyle = '#d8283c'; for (let i = 0; i < 26; i += 4) ctx.fillRect(x - 6 + i, y - 4, 2, 4);
     ctx.fillStyle = '#f4f8ff'; for (let i = 2; i < 26; i += 4) ctx.fillRect(x - 6 + i, y - 4, 2, 4);
-    drawSprite(ctx, STOREKEEPER[this.levelId] || 'ginger', this.cx, y + 8);
+    drawSprite(ctx, anim(STOREKEEPER[this.levelId] || 'ginger', this.t + x), this.cx, y + 8);
   }
 }
 registerEntity('$', (x, y, _c, lv) => new StoreStand(x, y, lv.id));
@@ -184,7 +177,7 @@ export class Checkpoint extends Entity {
   draw(ctx: CanvasRenderingContext2D, game: Game): void {
     const name = this.mailbox ? 'mailbox' : CHECKPOINT_SPRITE[this.levelId] || 'sign';
     const scale = name === 'dispenser' ? 0.5 : 1;
-    drawSprite(ctx, name, this.cx, this.bottom + 1, name === 'sign' && !this.active, scale);
+    drawSprite(ctx, this.active ? anim(name + '_on', game.frame) : name, this.cx, this.bottom + 1, name === 'sign' && !this.active, scale);
     if (this.active) { ctx.fillStyle = (game.frame >> 3) % 2 ? '#ffd447' : '#ff8fa0'; ctx.fillRect(Math.round(this.cx) - 1, Math.round(this.y) - 4, 2, 2); }
   }
 }
@@ -225,12 +218,8 @@ export class SantaCage extends Entity {
     game.winGame();
   }
   draw(ctx: CanvasRenderingContext2D, game: Game): void {
-    drawSprite(ctx, 'santa', this.cx, this.bottom);
-    if (!game.state.level.bossDefeated) {
-      ctx.fillStyle = '#3b3b4a';
-      for (let i = 0; i < this.w; i += 4) ctx.fillRect(Math.round(this.x) + i, Math.round(this.y) - 2, 2, this.h + 2);
-      ctx.fillRect(Math.round(this.x), Math.round(this.y) - 2, this.w, 2);
-    }
+    drawSprite(ctx, anim('santa', game.frame), this.cx, this.bottom);
+    if (!game.state.level.bossDefeated) drawSprite(ctx, 'cage', this.cx, this.bottom + 1);
   }
 }
 registerEntity('@', (x, y) => new SantaCage(x, y));
@@ -401,10 +390,7 @@ class Lever extends Entity {
     game.toast(opened ? 'Clunk! Somewhere, a gate creaks open.' : 'Clunk!');
   }
   draw(ctx: CanvasRenderingContext2D): void {
-    const x = Math.round(this.x), y = Math.round(this.y);
-    ctx.fillStyle = '#5a3620'; ctx.fillRect(x, y + 8, 10, 4);
-    ctx.fillStyle = '#9a9a9a'; ctx.fillRect(this.pulled ? x + 6 : x + 2, y, 2, 9);
-    ctx.fillStyle = '#ffb000'; ctx.fillRect(this.pulled ? x + 5 : x + 1, y - 2, 4, 3);
+    drawSprite(ctx, this.pulled ? 'lever_on' : 'lever', this.cx, this.bottom + 1);
   }
 }
 registerEntity('K', (x, y) => new Lever(x, y));

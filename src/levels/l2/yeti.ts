@@ -3,7 +3,7 @@
 import { Boss } from '../../entities/enemies';
 import { Entity, type DamageSource } from '../../entities/entity';
 import { moveBody, GRAVITY } from '../../engine/physics';
-import { drawSprite } from '../../engine/sprites';
+import { drawSprite, anim } from '../../engine/sprites';
 import { TILE } from '../../world/tiles';
 import type { Game } from '../../game/game';
 import { line } from '../../game/script';
@@ -243,7 +243,11 @@ export class GrumpYeti extends Boss {
     const wob = this.mode === 'windup' ? ((this.modeT >> 2) % 2) : 0;
     const roarScale = this.mode === 'roar' ? 2.15 : 2;
     const x = this.cx + wob;
-    drawSprite(ctx, 'yeti', x, this.bottom + 1, this.face < 0, roarScale);
+    const m = this.mode;
+    const frame = m === 'sleep' ? 'grump_sleep' : m === 'windup' ? 'grump_windup' : m === 'charge' ? anim('grump_charge', this.t)
+      : m === 'skid' ? 'grump_skid' : m === 'stun' ? 'grump_stun' : m === 'roar' ? 'grump_roar'
+      : Math.abs(this.vx) > 0.2 ? anim('grump_walk', this.t) : anim('grump', this.t);
+    drawSprite(ctx, frame, x, this.bottom + 1, this.face < 0, roarScale);
     if (l2(game).thawed) {
       // Wet fur drips.
       ctx.fillStyle = '#4fa3ff';

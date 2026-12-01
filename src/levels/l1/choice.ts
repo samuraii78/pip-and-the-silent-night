@@ -3,7 +3,7 @@
 // 1-3 answer directly, Esc leaves. Mouse clicks work too.
 // While open it swallows keydown events so the game never sees them
 // (otherwise the E that answers would also re-open the owl on close).
-import { sprite } from '../../engine/sprites';
+import { portrait } from '../../engine/sprites';
 import { escapeHtml } from '../../game/hud';
 
 export interface ChoiceSpec {
@@ -108,7 +108,7 @@ export class ChoicePanel {
         <div class="opts"></div>
         <div class="foot"><span>${escapeHtml(s.footer || '')}</span><span>← → choose · E answer · Esc leave</span></div>
       </div>`;
-      const img = sprite(s.portrait);
+      const img = portrait(s.portrait);
       const c = document.createElement('canvas');
       c.width = img.width; c.height = img.height;
       c.getContext('2d')!.drawImage(img, 0, 0);

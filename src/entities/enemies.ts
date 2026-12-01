@@ -1,7 +1,7 @@
 // Baseline enemies and a generic boss. Level sessions refine behaviour and
 // can override any of these per level with registerEntity(char, factory, levelId).
 import { Entity, registerEntity, type DamageSource } from './entity';
-import { drawSprite } from '../engine/sprites';
+import { drawSprite, anim } from '../engine/sprites';
 import { moveBody, GRAVITY } from '../engine/physics';
 import { TILE } from '../world/tiles';
 import type { Game } from '../game/game';
@@ -120,9 +120,10 @@ export abstract class Enemy extends Entity {
 
   draw(ctx: CanvasRenderingContext2D, game: Game): void {
     // (The hit flash is drawn white by Game.render; no flicker here.)
-    drawSprite(ctx, this.spriteName, this.cx, this.bottom + 1, this.face < 0 !== this.flipDefault());
-    void game;
+    drawSprite(ctx, this.frameName(game), this.cx, this.bottom + 1, this.face < 0 !== this.flipDefault());
   }
+  /** HD animation frame to draw (defaults to the sprite's own animation, if any). */
+  frameName(_game: Game): string { return anim(this.spriteName, this.t); }
   /** Sprites drawn facing left by default return true. */
   flipDefault(): boolean { return false; }
 }
@@ -139,6 +140,10 @@ class Snowman extends Enemy {
       game.spawn(new Snowball(this.cx, this.y + 2, dx / 70, -3.6));
     }
   }
+  frameName(): string {
+    const k = this.t % 160;
+    return k >= 146 ? 'snowman_throw_0' : k < 12 && this.t > 12 ? 'snowman_throw_1' : anim('snowman', this.t);
+  }
 }
 class Snowball extends Entity {
   kind = 'snowball';
@@ -149,7 +154,7 @@ class Snowball extends Entity {
     if (game.level.isSolidTile(Math.floor(this.cx / TILE), Math.floor(this.cy / TILE)) || this.y > game.level.heightPx) { game.burst(this.cx, this.cy, '#f4f8ff', 5, 1); this.dead = true; }
   }
   onTouch(): void { this.dead = true; }
-  draw(ctx: CanvasRenderingContext2D): void { ctx.fillStyle = '#f4f8ff'; ctx.fillRect(Math.round(this.x), Math.round(this.y) + 1, 5, 3); ctx.fillRect(Math.round(this.x) + 1, Math.round(this.y), 3, 5); }
+  draw(ctx: CanvasRenderingContext2D): void { drawSprite(ctx, 'snowball', this.cx, this.cy + 3.5); }
 }
 
 class Nutcracker extends Enemy {
@@ -186,7 +191,7 @@ class GlitchBug extends Enemy {
   }
   draw(ctx: CanvasRenderingContext2D, game: Game): void {
     if (this.flash > 0 && this.flash % 2) return;
-    drawSprite(ctx, 'bug', this.cx, this.bottom + 4, this.face < 0, this.small ? 0.6 : 1);
+    drawSprite(ctx, anim(this.small ? 'bug_small' : 'bug', this.t), this.cx, this.bottom + 4, this.face < 0);
     if ((game.frame + this.x) % 40 < 3) { ctx.fillStyle = '#ff4fd8'; ctx.fillRect(Math.round(this.x) - 2, Math.round(this.y) + 2, this.w + 4, 1); }
   }
 }
@@ -202,7 +207,7 @@ class Bat extends Enemy {
     this.y = this.oy + Math.sin(this.t / 25) * 6 + dive;
     this.face = Math.cos(this.t / 70) > 0 ? 1 : -1;
   }
-  draw(ctx: CanvasRenderingContext2D): void { if (this.flash > 0 && this.flash % 2) return; drawSprite(ctx, 'bat', this.cx, this.bottom + 2); }
+  draw(ctx: CanvasRenderingContext2D): void { if (this.flash > 0 && this.flash % 2) return; drawSprite(ctx, anim('bat', this.t), this.cx, this.bottom + 2); }
 }
 
 class Phantom extends Enemy {
@@ -233,6 +238,7 @@ class Imp extends Enemy {
       if (this.t % 90 === 0 && Math.abs(game.player.cx - this.cx) < 150) { this.face = game.player.cx < this.cx ? -1 : 1; this.vy = -4.2; this.vx = this.face * 1.1; }
     }
   }
+  frameName(): string { return !this.onGround ? 'imp_hop' : this.t % 90 >= 80 ? 'imp_crouch' : anim('imp', this.t); }
 }
 
 class YetiCub extends Enemy {
@@ -247,6 +253,7 @@ class YetiCub extends Enemy {
     const r = this.physics(game);
     if (r.hitWallX) { this.charge = 0; this.invuln = 0; this.face *= -1; game.shake = 4; }
   }
+  frameName(): string { return this.charge > 0 ? anim('yeti_charge', this.t) : Math.abs(this.vx) > 0.2 ? anim('yeti', this.t) : 'yeti_walk_0'; }
 }
 
 /** Looks like a friendly NPC until talked to (or unmasked by the Scanner Goggles). */
@@ -275,6 +282,7 @@ class PhishingElf extends Enemy {
     }
   }
   damage(game: Game, src: DamageSource, amount: number): boolean { if (!this.unmasked) return false; return super.damage(game, src, amount); }
+  frameName(): string { return anim(this.unmasked ? 'phish_mask' : 'phish', this.t); }
   draw(ctx: CanvasRenderingContext2D, game: Game): void {
     super.draw(ctx, game);
     if (!this.unmasked && !game.state.has('goggles')) {
@@ -297,7 +305,7 @@ registerEntity('f', (x, y) => new PhishingElf(x, y));
 
 const BOSS_INFO: Record<string, { name: string; sprite: string; hp: number; intro: string[]; outro: string[]; table: DamageTable }> = {
   '1': { name: 'Queen Regression', sprite: 'queen', hp: 8, intro: ['L1-QR-01', 'L1-QR-02'], outro: ['L1-QR-03'], table: { hammer: 1, swatter: 2, torch: 1, stomp: 1, bomb: 2, trap: 3 } },
-  '2': { name: 'Grump Yeti', sprite: 'yeti', hp: 6, intro: ['L2-YE-01'], outro: ['L2-YE-03'], table: { torch: 1, bomb: 1, trap: 2, sled: 2 } },
+  '2': { name: 'Grump Yeti', sprite: 'grump', hp: 6, intro: ['L2-YE-01'], outro: ['L2-YE-03'], table: { torch: 1, bomb: 1, trap: 2, sled: 2 } },
   '3': { name: 'Baron Humbug', sprite: 'baron', hp: 12, intro: ['L3-BH-01', 'L3-BH-02', 'L3-BH-03', 'L3-BH-04'], outro: ['L3-BH-07'], table: { hammer: 1, swatter: 1, torch: 1, stomp: 1, bomb: 2, trap: 3 } }
 };
 
@@ -356,7 +364,7 @@ export class Boss extends Enemy {
   }
   draw(ctx: CanvasRenderingContext2D, game: Game): void {
     if (this.flash > 0 && this.flash % 2) return;
-    drawSprite(ctx, this.spriteName, this.cx, this.bottom + 1, this.face < 0 && this.levelId !== '2', 2);
+    drawSprite(ctx, this.frameName(game), this.cx, this.bottom + 1, this.face < 0, 2);
     if (this.awake) {
       const w = 40, x = Math.round(this.cx - w / 2), y = Math.round(this.y) - 8;
       ctx.fillStyle = '#1a1220'; ctx.fillRect(x - 1, y - 1, w + 2, 4);

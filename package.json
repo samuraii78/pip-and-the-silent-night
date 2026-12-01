@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "start:api": "NODE_ENV=production node server/index.mjs"
+    "start:api": "NODE_ENV=production node server/index.mjs",
+    "export:sprites": "vite-node scripts/export-sprites.ts"
   },
   "devDependencies": {
     "concurrently": "^9.1.0",
