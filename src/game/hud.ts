@@ -2,6 +2,8 @@
 // open tickets, tools and a toast line.
 import type { Game } from './game';
 import type { Ticket } from '../entities/common';
+import { gadgetLabel } from './gadgets';
+import { ownedGadgets } from './catalog';
 
 export function fmtTime(ms: number): string {
   const m = Math.floor(ms / 60000), s = Math.floor((ms % 60000) / 1000), cs = Math.floor((ms % 1000) / 10);
@@ -41,7 +43,8 @@ export class Hud {
   sync(game: Game): void {
     const s = game.state;
     this.show(true);
-    const key = [s.hearts, s.maxHearts, s.level.gifts, s.dust, [...s.tools].join(), s.consumables.globe, s.consumables.shield].join('|');
+    const gadget = gadgetLabel(game);
+    const key = [s.hearts, s.maxHearts, s.level.gifts, s.dust, [...s.tools].join(), s.consumables.globe, s.consumables.shield, gadget].join('|');
     if (key !== this.last) {
       this.last = key;
       this.hearts.innerHTML = Array.from({ length: s.maxHearts }, (_, i) => `<span class="heart${i < s.hearts ? '' : ' empty'}"></span>`).join('');
@@ -51,7 +54,7 @@ export class Hud {
       if (s.has('hammer')) t.push(`<span>X ${s.has('swatter') ? 'Swatter' : 'Hammer'}</span>`);
       if (s.has('torch')) t.push('<span>C Cocoa</span>');
       if (s.has('boots')) t.push('<span>Z×2 Boots</span>');
-      if (s.consumables.globe) t.push(`<span>V Globe ×${s.consumables.globe}</span>`);
+      if (gadget) t.push(`<span>${gadget}${ownedGadgets(s).length > 1 ? ' · Shift ⇄' : ''}</span>`);
       if (s.consumables.shield) t.push(`<span>Shield ×${s.consumables.shield}</span>`);
       if (s.has('goggles')) t.push('<span>Goggles</span>');
       this.tools.innerHTML = t.join('');

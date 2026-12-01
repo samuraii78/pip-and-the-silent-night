@@ -6,6 +6,7 @@ import { TILE, tileDef } from '../world/tiles';
 import { zapperOn } from '../world/level';
 import { drawSprite, sprite } from '../engine/sprites';
 import type { Game } from '../game/game';
+import { updateGadgets } from '../game/gadgets';
 
 const RUN_MAX = 2.1;
 const ACCEL_GROUND = 0.35;
@@ -195,12 +196,8 @@ export class Player extends Entity {
       const live = game.entities.filter(e => (e as { kind?: string }).kind === 'cocoa').length;
       if (live < 2) { game.spawn(new Cocoa(this.face > 0 ? this.x + this.w : this.x - 6, this.y + 3, this.face)); this.torchCd = 22; game.sfx('melt'); }
     }
-    // Gadget: Snow Globe freeze (other gadgets are added by the economy milestone)
-    if (input.pressed('gadget')) {
-      if (st.consumables.globe > 0) {
-        st.consumables.globe--; game.freeze = 300; game.toast('Snow Globe! Everything freezes for 5 seconds.');
-      } else game.toast('No gadget ready. Buy one in a store.', 90);
-    }
+    // Gadgets (V, Shift cycles; sled is Down + jump on ice): see game/gadgets.ts
+    updateGadgets(game, this);
   }
 
   /** Called when overlapping a hostile entity. Stomp or get hurt. */
