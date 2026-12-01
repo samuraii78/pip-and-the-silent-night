@@ -78,16 +78,15 @@ export class Screens {
 
   title(): void {
     this.game.scene = 'title';
-    const prologue = ['PR-01', 'PR-03', 'PR-04', 'PR-05', 'PR-06'].map(id => line(id));
     this.open(`
       <h1>Pip and the Silent Night</h1>
-      <p class="lede">${prologue.map(l => `<b>${escapeHtml(l.who)}:</b> ${escapeHtml(l.text)}`).join('<br>')}</p>
+      <p class="lede">Christmas Eve. Baron Humbug has kidnapped Santa, scattered the presents and flooded the Wishlist Portal with bugs. One junior elf from the web team has until midnight to fix all of it. The story begins when you start a run.</p>
       <div class="buttons">
         <button data-act="start" class="primary">Start run ▶</button>
         <button data-act="boards">High scores</button>
       </div>
       <div class="levels">Practice a level (not ranked): ${Object.values(LEVELS).map(l => `<button data-act="level${l.id}">${l.id} · ${escapeHtml(l.name)}</button>`).join('')}</div>
-      <p class="keys">Arrows move · Z / Space jump · X hammer · C cocoa · V gadget · E talk, use · Esc pause · M mute</p>`, () => { this.close(); this.game.startRun('1', true); });
+      <p class="keys"><b>E talk to characters, shop, read, open</b> · Arrows move · Z / Space jump · X hammer · C cocoa · V gadget · Esc pause or skip dialogue · M mute</p>`, () => { this.close(); this.game.startRun('1', true); });
   }
 
   levelIntro(info: LevelInfo, done: () => void): void {

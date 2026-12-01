@@ -35,6 +35,9 @@ export class Dialogue {
   }
 
   /** Confirm pressed: finish typing, or move to the next line. */
+  /** Skip the rest of the conversation (Esc). */
+  skip(): void { this.queue = []; this.typed = this.full.length; this.next(); }
+
   advance(): void {
     if (this.typed < this.full.length) { this.typed = this.full.length; this.render(); return; }
     this.next();

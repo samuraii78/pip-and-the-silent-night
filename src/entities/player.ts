@@ -135,9 +135,15 @@ export class Player extends Entity {
 
     // Use / talk
     if (input.pressed('use')) {
-      const target = game.entities.find(e => !e.dead && e.onUse && e.overlaps({ x: this.x - 6, y: this.y - 4, w: this.w + 12, h: this.h + 8 }));
+      const target = this.useTarget(game);
       if (target) target.onUse!(game);
     }
+  }
+
+  /** The entity E would interact with right now (NPC, store, sign, chest, terminal...). */
+  useTarget(game: Game): Entity | undefined {
+    const reach = { x: this.x - 6, y: this.y - 4, w: this.w + 12, h: this.h + 8 };
+    return game.entities.find(e => !e.dead && e.onUse && e.useLabel !== '' && e.overlaps(reach));
   }
 
   private groundIsOneWay(game: Game): boolean {

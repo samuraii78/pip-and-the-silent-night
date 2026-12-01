@@ -53,6 +53,15 @@ SPR.pip_climb = [...SPR.pip.slice(0, 10), '...sgggggggs....', '...s.yyyyyy.s...'
 
 const cache = new Map<string, HTMLCanvasElement>();
 
+/**
+ * High-detail sprites authored at 2x (32 px per tile). When a name is registered
+ * here, drawSprite uses it instead of the 1x pixel data above and draws it at half
+ * size in world units, so it lands on exact screen pixels at RENDER_SCALE 2.
+ */
+const hd = new Map<string, HTMLCanvasElement | HTMLImageElement>();
+export function registerHdSprite(name: string, img: HTMLCanvasElement | HTMLImageElement): void { hd.set(name, img); }
+export function hasHdSprite(name: string): boolean { return hd.has(name); }
+
 /** Render a named sprite to an offscreen canvas at 1x, cached. */
 export function sprite(name: string): HTMLCanvasElement {
   const hit = cache.get(name);
@@ -78,6 +87,8 @@ export function sprite(name: string): HTMLCanvasElement {
 }
 
 /** Sprites whose artwork faces left (everything else faces right). */
+/** HD sprites whose artwork faces left. */
+export const HD_FACES_LEFT = new Set<string>();
 const FACES_LEFT = new Set(['pip', 'pip_run1', 'pip_run2', 'pip_jump', 'pip_climb', 'phish', 'reindeer', 'comet', 'dasher', 'santa', 'hermit']);
 
 /**
@@ -86,10 +97,14 @@ const FACES_LEFT = new Set(['pip', 'pip_run1', 'pip_run2', 'pip_jump', 'pip_clim
  * own facing is accounted for here so callers never think about it.
  */
 export function drawSprite(ctx: CanvasRenderingContext2D, name: string, x: number, y: number, faceLeft = false, scale = 1): void {
-  const flip = faceLeft !== FACES_LEFT.has(name);
-  const img = sprite(name);
-  const w = img.width * scale, h = img.height * scale;
-  const dx = Math.round(x - w / 2), dy = Math.round(y - h);
+  const hdImg = hd.get(name);
+  // HD art declares its own facing via the HD_FACES_LEFT set (default: faces right).
+  const flip = faceLeft !== (hdImg ? HD_FACES_LEFT.has(name) : FACES_LEFT.has(name));
+  const img = hdImg || sprite(name);
+  const k = hdImg ? 0.5 : 1;
+  const w = img.width * scale * k, h = img.height * scale * k;
+  // Snap to screen pixels (half world units at RENDER_SCALE 2).
+  const dx = Math.round((x - w / 2) * 2) / 2, dy = Math.round((y - h) * 2) / 2;
   if (flip) {
     ctx.save();
     ctx.translate(dx + w, dy);

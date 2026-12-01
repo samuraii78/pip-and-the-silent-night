@@ -12,8 +12,11 @@ import { Screens } from './screens';
 import { line } from './script';
 import { onRunStart } from '../api/run';
 
+/** View size in world units (16-unit tiles). Gameplay never sees screen pixels. */
 export const VIEW_W = 320;
-export const VIEW_H = 192;
+export const VIEW_H = 180;
+/** Screen pixels per world unit: the canvas is 640x360 and art is authored at 2x (32 px per tile). */
+export const RENDER_SCALE = 2;
 
 type Scene = 'title' | 'intro' | 'play' | 'dialogue' | 'paused' | 'clear' | 'victory' | 'menu' | 'store' | 'bonus';
 
@@ -40,6 +43,8 @@ export class Game {
   freeze = 0;
   checkpoint = { x: 0, y: 0 };
   debug = false;
+  /** The prologue cutscene plays once per run. */
+  prologueShown = false;
   mazeVariant = 0;
   private particles: Particle[] = [];
   private acc = 0;
@@ -76,6 +81,7 @@ export class Game {
   startRun(levelId = '1', fullRun = true): void {
     this.state = new RunState();
     this.state.fullRun = fullRun && levelId === '1';
+    this.prologueShown = false;
     onRunStart(this.state); // leaderboard: ranked runs fetch a run token and the best splits
     for (const t of LEVELS[levelId].startTools) this.state.tools.add(t);
     this.loadLevel(levelId);
@@ -99,7 +105,15 @@ export class Game {
     this.snapCamera();
     this.particles = [];
     this.scene = 'intro';
-    this.screens.levelIntro(this.level.info, () => { this.scene = 'play'; });
+    this.screens.levelIntro(this.level.info, () => {
+      this.scene = 'play';
+      // The story prologue plays over Peppermint Woods at the start of a full run.
+      if (id === '1' && this.state.fullRun && !this.prologueShown) {
+        this.prologueShown = true;
+        this.say(['PR-01', 'PR-02', 'PR-03', 'PR-04', 'PR-05', 'PR-06'].map(l => line(l)), () =>
+          this.toast('Walk up to anyone and press E to talk. Esc skips any conversation.', 300));
+      }
+    });
   }
 
   completeLevel(): void {
@@ -216,7 +230,8 @@ export class Game {
     if (this.overlay) {
       this.overlay.update(this);
     } else if (this.scene === 'dialogue') {
-      if (input.pressed('confirm') || input.pressed('use')) this.dialogue.advance();
+      if (input.pressed('pause')) this.dialogue.skip();
+      else if (input.pressed('confirm') || input.pressed('use')) this.dialogue.advance();
     } else if (this.scene === 'play') {
       if (input.pressed('pause')) { this.scene = 'paused'; this.screens.pause(() => { this.scene = 'play'; }); }
       else this.updatePlay();
@@ -282,13 +297,16 @@ export class Game {
 
   private render(): void {
     const ctx = this.ctx;
+    ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
+    ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = '#12172e';
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     if (this.overlay?.render) { this.overlay.render(ctx, this); return; }
     if (!this.level) return;
     const sx = this.shake ? (Math.random() - 0.5) * 3 : 0;
     const sy = this.shake ? (Math.random() - 0.5) * 3 : 0;
-    const cx = Math.round(this.camX + sx), cy = Math.round(this.camY + sy);
+    // Camera snaps to screen pixels (half world units), not whole world units.
+    const cx = Math.round((this.camX + sx) * RENDER_SCALE) / RENDER_SCALE, cy = Math.round((this.camY + sy) * RENDER_SCALE) / RENDER_SCALE;
     this.level.draw(ctx, cx, cy, VIEW_W, VIEW_H, this.frame);
     ctx.save();
     ctx.translate(-cx, -cy);
@@ -298,6 +316,20 @@ export class Game {
       e.draw(ctx, this);
     }
     this.player.draw(ctx, this);
+    // Interaction prompt: a key cap with E above whatever E would use, plus what it does.
+    const target = this.scene === 'play' ? this.player.useTarget(this) : undefined;
+    if (target) {
+      const bx = Math.round(target.cx) - 5, by = Math.round(target.y) - 16 + (((this.frame >> 4) % 2) ? 0 : -1);
+      ctx.fillStyle = '#12172e'; ctx.fillRect(bx - 0.5, by - 0.5, 11, 11);
+      ctx.fillStyle = '#f4f8ff'; ctx.fillRect(bx, by, 10, 10);
+      ctx.fillStyle = '#12172e'; ctx.font = '700 8px "Pixelify Sans", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('E', bx + 5, by + 5.5);
+      const label = target.useLabel || 'Use';
+      ctx.font = '600 6px "Pixelify Sans", monospace';
+      const tw = ctx.measureText(label).width;
+      ctx.fillStyle = 'rgba(18,23,46,0.85)'; ctx.fillRect(bx + 12, by + 1.5, tw + 4, 8);
+      ctx.fillStyle = '#ffd447'; ctx.textAlign = 'left'; ctx.fillText(label, bx + 14, by + 5.5);
+    }
     for (const p of this.particles) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); }
     if (this.debug) {
       ctx.strokeStyle = 'rgba(255,0,0,0.6)';
