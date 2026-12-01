@@ -51,18 +51,79 @@ SPR.pip_run2 = [...SPR.pip.slice(0, 14), '.....rr.rr......', '.....kk.kk......']
 SPR.pip_jump = [...SPR.pip.slice(0, 14), '...rr....rr.....', '..kk.......kk...'];
 SPR.pip_climb = [...SPR.pip.slice(0, 10), '...sgggggggs....', '...s.yyyyyy.s...', '....BBByyBBB....', '....gggggggg....', '....rr...rr.....', '....kk...kk.....'];
 
+import { buildAll, ANIMS } from '../sprites/index';
+
 const cache = new Map<string, HTMLCanvasElement>();
 
 /**
  * High-detail sprites authored at 2x (32 px per tile). When a name is registered
  * here, drawSprite uses it instead of the 1x pixel data above and draws it at half
  * size in world units, so it lands on exact screen pixels at RENDER_SCALE 2.
+ * `nominal` is the scale callers already pass for that sprite (bosses are drawn
+ * with scale 2, the gumball machine with 0.5): at that scale the art is 1:1.
  */
-const hd = new Map<string, HTMLCanvasElement | HTMLImageElement>();
-export function registerHdSprite(name: string, img: HTMLCanvasElement | HTMLImageElement): void { hd.set(name, img); }
-export function hasHdSprite(name: string): boolean { return hd.has(name); }
+const hd = new Map<string, { img: HTMLCanvasElement | HTMLImageElement; nominal: number }>();
+export function registerHdSprite(name: string, img: HTMLCanvasElement | HTMLImageElement, nominal = 1): void { hd.set(name, { img, nominal }); }
+export function hasHdSprite(name: string): boolean { ensureHd(); return hd.has(name); }
 
-/** Render a named sprite to an offscreen canvas at 1x, cached. */
+let hdBuilt = false;
+/** Build every procedural HD sprite (src/sprites) the first time one is needed. */
+function ensureHd(): void {
+  if (hdBuilt || typeof document === 'undefined') return;
+  hdBuilt = true;
+  for (const [name, def] of Object.entries(buildAll())) {
+    if (hd.has(name)) continue;
+    const c = document.createElement('canvas');
+    c.width = def.art.w; c.height = def.art.h;
+    c.getContext('2d')!.putImageData(new ImageData(def.art.rgba(), def.art.w, def.art.h), 0, 0);
+    registerHdSprite(name, c, def.nominal ?? 1);
+    if (def.facesLeft) HD_FACES_LEFT.add(name);
+  }
+}
+
+/**
+ * Animation frame for a base name at tick t (60 Hz frames, e.g. entity.t or
+ * game.frame). Names without an animation are returned unchanged, so this is
+ * always safe to wrap around a sprite name: anim('nutcracker', this.t).
+ */
+export function anim(base: string, t: number): string {
+  const a = ANIMS[base];
+  if (!a) return base;
+  return a.frames[Math.floor(Math.max(0, t) / a.ticks) % a.frames.length];
+}
+
+/** The HD canvas for a name (2x art, for CSS-sized icons), else the 1x canvas. */
+export function spriteHd(name: string): HTMLCanvasElement {
+  ensureHd();
+  const h = hd.get(name);
+  return h && h.img instanceof HTMLCanvasElement ? h.img : sprite(name);
+}
+
+/** Square head-and-shoulders crop of a sprite for dialogue portraits. */
+const portraits = new Map<string, HTMLCanvasElement>();
+export function portrait(name: string): HTMLCanvasElement {
+  ensureHd();
+  const hit = portraits.get(name);
+  if (hit) return hit;
+  const bust = hd.get(name + '_bust') || hd.get(name);
+  if (!bust) return sprite(name);
+  const src = bust.img as HTMLCanvasElement;
+  const g = src.getContext('2d')!;
+  const d = g.getImageData(0, 0, src.width, src.height).data;
+  let x0 = src.width, y0 = src.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < src.height; y++) for (let x = 0; x < src.width; x++) if (d[(y * src.width + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const out = document.createElement('canvas');
+  if (x1 < 0) { portraits.set(name, out); return out; }
+  // Tall sprites: take the top square (the head); wide ones: the whole width.
+  const size = Math.min(Math.max(x1 - x0 + 1, 24), y1 - y0 + 1, 40);
+  const cx = Math.round((x0 + x1 + 1) / 2);
+  out.width = size; out.height = size;
+  out.getContext('2d')!.drawImage(src, cx - Math.round(size / 2), y0, size, size, 0, 0, size, size);
+  portraits.set(name, out);
+  return out;
+}
+
+/** Render a named sprite to an offscreen canvas at 1x, cached (callers draw it at its natural size). */
 export function sprite(name: string): HTMLCanvasElement {
   const hit = cache.get(name);
   if (hit) return hit;
@@ -86,9 +147,9 @@ export function sprite(name: string): HTMLCanvasElement {
   return c;
 }
 
-/** Sprites whose artwork faces left (everything else faces right). */
 /** HD sprites whose artwork faces left. */
 export const HD_FACES_LEFT = new Set<string>();
+/** 1x sprites whose artwork faces left (everything else faces right). */
 const FACES_LEFT = new Set(['pip', 'pip_run1', 'pip_run2', 'pip_jump', 'pip_climb', 'phish', 'reindeer', 'comet', 'dasher', 'santa', 'hermit']);
 
 /**
@@ -97,11 +158,12 @@ const FACES_LEFT = new Set(['pip', 'pip_run1', 'pip_run2', 'pip_jump', 'pip_clim
  * own facing is accounted for here so callers never think about it.
  */
 export function drawSprite(ctx: CanvasRenderingContext2D, name: string, x: number, y: number, faceLeft = false, scale = 1): void {
-  const hdImg = hd.get(name);
+  ensureHd();
+  const hdDef = hd.get(name);
   // HD art declares its own facing via the HD_FACES_LEFT set (default: faces right).
-  const flip = faceLeft !== (hdImg ? HD_FACES_LEFT.has(name) : FACES_LEFT.has(name));
-  const img = hdImg || sprite(name);
-  const k = hdImg ? 0.5 : 1;
+  const flip = faceLeft !== (hdDef ? HD_FACES_LEFT.has(name) : FACES_LEFT.has(name));
+  const img = hdDef ? hdDef.img : sprite(name);
+  const k = hdDef ? 0.5 / hdDef.nominal : 1;
   const w = img.width * scale * k, h = img.height * scale * k;
   // Snap to screen pixels (half world units at RENDER_SCALE 2).
   const dx = Math.round((x - w / 2) * 2) / 2, dy = Math.round((y - h) * 2) / 2;

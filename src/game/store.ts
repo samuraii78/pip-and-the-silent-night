@@ -3,7 +3,7 @@
 // Rules and stock live in catalog.ts; this file renders and routes input.
 import type { Game } from './game';
 import { input } from '../engine/input';
-import { sprite } from '../engine/sprites';
+import { spriteHd } from '../engine/sprites';
 import { escapeHtml } from './hud';
 import { line } from './script';
 import { CATALOG, STORES, buy, slotStatus, consumableCount, type SlotStatus } from './catalog';
@@ -40,7 +40,7 @@ function injectCss(): void {
 }
 
 function spriteCanvas(name: string): HTMLCanvasElement {
-  const img = sprite(name);
+  const img = spriteHd(name);
   const c = document.createElement('canvas');
   c.width = img.width; c.height = img.height;
   c.getContext('2d')!.drawImage(img, 0, 0);

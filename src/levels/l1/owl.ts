@@ -1,7 +1,7 @@
 // Puzzle: The Riddling Snow Owl. Perched by the spike pit; three right answers
 // freeze the dashed 'U' outline into a solid ice bridge, one third at a time.
 import { Entity } from '../../entities/entity';
-import { drawSprite } from '../../engine/sprites';
+import { drawSprite, anim } from '../../engine/sprites';
 import { TILE } from '../../world/tiles';
 import type { Game } from '../../game/game';
 import { line } from '../../game/script';
@@ -131,7 +131,7 @@ export class OwlStation extends Entity {
     ctx.fillStyle = '#a0683c'; ctx.fillRect(x + 1, y + 9, 14, 3);
     ctx.fillStyle = '#eef4ff'; ctx.fillRect(x + 1, y + 8, 14, 1);
     const blink = (game.frame + 37) % 200 < 6;
-    drawSprite(ctx, 'owl', this.cx, y + 10 + (blink ? 0 : Math.round(Math.sin(game.frame / 30))), game.player.cx < this.cx);
+    drawSprite(ctx, blink ? 'owl_2' : anim('owl', game.frame), this.cx, y + 10 + (blink ? 0 : Math.round(Math.sin(game.frame / 30))), game.player.cx < this.cx);
     if (!this.solved && game.player.overlaps({ x: this.x - 8, y: this.y - 4, w: this.w + 16, h: this.h + 8 })) {
       ctx.fillStyle = '#00e5c0'; ctx.fillRect(Math.round(this.cx) - 4, y - 14, 8, 7);
       ctx.fillStyle = '#12172e'; ctx.fillRect(Math.round(this.cx) - 1, y - 13, 2, 3); ctx.fillRect(Math.round(this.cx) - 1, y - 9, 2, 1);

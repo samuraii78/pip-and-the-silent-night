@@ -7,7 +7,7 @@
 // and the generator shutdown removes the shield and the imps.
 import { Entity, createEntity, type DamageSource } from '../../entities/entity';
 import { Enemy } from '../../entities/enemies';
-import { drawSprite } from '../../engine/sprites';
+import { drawSprite, anim } from '../../engine/sprites';
 import { moveBody } from '../../engine/physics';
 import { TILE } from '../../world/tiles';
 import type { Game } from '../../game/game';
@@ -258,22 +258,19 @@ export class Baron extends Enemy {
     }
     const crouch = this.windup === 'crouch' ? 3 : 0;
     if (!(this.flash > 0 && this.flash % 2)) {
-      drawSprite(ctx, 'baron', this.cx, this.bottom + 1 + crouch + (this.stun > 0 ? 1 : 0), flip, 2);
+      const frame = this.stun > 0 ? 'baron_stun' : crouch ? 'baron_crouch' : this.windup ? 'baron_throw' : this.shielded ? 'baron_shield'
+        : !this.onGround ? 'baron_walk_1' : Math.abs(this.vx) > 0.1 ? anim('baron_walk', this.t) : anim('baron', this.t);
+      drawSprite(ctx, frame, this.cx, this.bottom + 1 + crouch + (this.stun > 0 ? 1 : 0), flip, 2);
       if (this.windup === 'coal' || this.windup === 'ticket') {
         // The next throw, held up over his hat.
         const hx = Math.round(this.cx + this.face * 6), hy = top - 4 + ((game.frame >> 3) % 2);
-        if (this.windup === 'coal') {
-          ctx.fillStyle = '#2a2a33'; ctx.fillRect(hx - 3, hy - 3, 6, 6);
-          ctx.fillStyle = (game.frame >> 2) % 2 ? '#ff6a00' : '#ffb000'; ctx.fillRect(hx - 1, hy - 1, 2, 2);
-        } else drawSprite(ctx, 'ticket', hx, hy + 4);
+        if (this.windup === 'coal') drawSprite(ctx, anim('coal', game.frame), hx, hy + 3.5);
+        else drawSprite(ctx, 'ticket', hx, hy + 4);
       }
       if (crouch && (game.frame >> 2) % 2) { ctx.fillStyle = '#9a9a9a'; ctx.fillRect(Math.round(this.x) - 2, Math.round(this.bottom) - 1, 3, 1); ctx.fillRect(Math.round(this.x + this.w) - 1, Math.round(this.bottom) - 1, 3, 1); }
       if (this.shielded) {
         const sx = this.face > 0 ? Math.round(this.x + this.w - 2) : Math.round(this.x - 6);
-        ctx.fillStyle = '#2a2a33'; ctx.fillRect(sx, top + 10, 8, 20);
-        ctx.fillStyle = '#1a1220'; ctx.fillRect(sx + (this.face > 0 ? 6 : 0), top + 10, 2, 20);
-        ctx.fillStyle = (game.frame >> 3) % 2 ? '#ff6a00' : '#ff8a1f';
-        ctx.fillRect(sx + 2, top + 14, 2, 2); ctx.fillRect(sx + 4, top + 21, 2, 2); ctx.fillRect(sx + 2, top + 26, 1, 1);
+        drawSprite(ctx, anim('coal_shield', game.frame), sx + 4, top + 31, this.face < 0);
       }
     }
     if (this.glinting && game.state.has('goggles')) {
@@ -325,9 +322,7 @@ export class CoalLump extends Entity {
     return true;
   }
   draw(ctx: CanvasRenderingContext2D, game: Game): void {
-    const x = Math.round(this.x), y = Math.round(this.y);
-    ctx.fillStyle = '#2a2a33'; ctx.fillRect(x + 1, y, 4, 6); ctx.fillRect(x, y + 1, 6, 4);
-    ctx.fillStyle = (game.frame >> 2) % 2 ? '#ff6a00' : '#ffb000'; ctx.fillRect(x + 2, y + 2, 2, 1);
+    drawSprite(ctx, anim('coal', game.frame), this.cx, this.cy + 3.5, this.vx < 0);
   }
 }
 
@@ -387,7 +382,7 @@ class DefeatedBaron extends Entity {
   constructor(x: number, y: number, face: number) { super(x, y); this.w = 24; this.h = 28; this.face = face; }
   update(game: Game): void { this.t++; this.vy = Math.min(6, this.vy + 0.32); moveBody(this, game.level); }
   draw(ctx: CanvasRenderingContext2D, game: Game): void {
-    drawSprite(ctx, 'baron', this.cx, this.bottom + 5, this.face < 0, 2);
+    drawSprite(ctx, 'baron_sit', this.cx, this.bottom + 5, this.face < 0, 2);
     const top = Math.round(this.bottom - 27);
     for (let k = 0; k < 2; k++) {
       const a = game.frame / 14 + k * Math.PI;

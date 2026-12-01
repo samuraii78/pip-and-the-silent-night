@@ -6,7 +6,7 @@ import { moveBody, touchesTile, type TileWorld } from '../engine/physics';
 import * as F from '../engine/feel';
 import { TILE, tileDef } from '../world/tiles';
 import { zapperOn } from '../world/level';
-import { drawSprite, sprite, hasHdSprite, SPR } from '../engine/sprites';
+import { drawSprite, sprite, hasHdSprite, SPR, anim } from '../engine/sprites';
 import type { Game } from '../game/game';
 import { updateGadgets } from '../game/gadgets';
 
@@ -509,9 +509,5 @@ export class Cocoa extends Entity {
       this.dead = true; return;
     }
   }
-  draw(ctx: CanvasRenderingContext2D): void {
-    ctx.fillStyle = '#8a5a35'; ctx.fillRect(Math.round(this.x), Math.round(this.y) + 1, 6, 4);
-    ctx.fillStyle = '#ff8a1f'; ctx.fillRect(Math.round(this.x) + 1, Math.round(this.y), 4, 2);
-    ctx.fillStyle = '#f4f8ff'; ctx.fillRect(Math.round(this.x) + 1, Math.round(this.y) + 2, 1, 1);
-  }
+  draw(ctx: CanvasRenderingContext2D): void { drawSprite(ctx, anim('cocoa', this.t), this.cx, this.cy + 3.5, this.vx < 0); }
 }

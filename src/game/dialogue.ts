@@ -1,5 +1,5 @@
 // Typewriter dialogue box. Lines come from the script (by ID) or ad hoc.
-import { sprite } from '../engine/sprites';
+import { portrait } from '../engine/sprites';
 import { escapeHtml } from './hud';
 import { dialogueBlip } from '../audio/director';
 
@@ -57,7 +57,7 @@ export class Dialogue {
     this.who = l.who;
     this.typed = 0;
     const p = PORTRAIT[l.who] || 'pip';
-    const img = sprite(p);
+    const img = portrait(p);
     this.el.innerHTML = `<div class="portrait"></div><div class="speech"><div class="who">${escapeHtml(l.who)}</div><div class="text"></div><div class="hint">E / Space ▶</div></div>`;
     const pc = this.el.querySelector('.portrait') as HTMLElement;
     const c = document.createElement('canvas');

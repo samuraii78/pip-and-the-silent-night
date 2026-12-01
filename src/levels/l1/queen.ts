@@ -10,7 +10,7 @@
 // Brick drop: 'trap' damage from FallingBrick = 3 damage + 4 s stun.
 import { Enemy, Boss } from '../../entities/enemies';
 import { Entity, type DamageSource } from '../../entities/entity';
-import { drawSprite } from '../../engine/sprites';
+import { drawSprite, anim } from '../../engine/sprites';
 import { GRAVITY } from '../../engine/physics';
 import { input } from '../../engine/input';
 import { TILE } from '../../world/tiles';
@@ -64,9 +64,8 @@ export class BugEgg extends Enemy {
   draw(ctx: CanvasRenderingContext2D, game: Game): void {
     const x = Math.round(this.x), y = Math.round(this.y);
     const wob = this.hatch < 60 && (game.frame >> 2) % 2 ? 1 : 0;
-    ctx.fillStyle = '#d9c8ff'; ctx.fillRect(x + 1 + wob, y, 6, 9); ctx.fillRect(x + wob, y + 2, 8, 6);
-    ctx.fillStyle = '#ff4fd8'; ctx.fillRect(x + 2 + wob, y + 3, 2, 1); ctx.fillRect(x + 5 + wob, y + 5, 1, 2);
-    if (this.hatch < 90) { ctx.fillStyle = '#1a1220'; ctx.fillRect(x + 3 + wob, y + 1, 1, 3); ctx.fillRect(x + 4 + wob, y + 3, 1, 2); }
+    drawSprite(ctx, this.hatch < 90 ? 'egg_2' : wob ? 'egg_1' : 'egg_0', this.cx + wob, this.bottom + 1);
+    void x; void y;
   }
 }
 
@@ -87,7 +86,7 @@ export class Hatchling extends Enemy {
   }
   draw(ctx: CanvasRenderingContext2D, game: Game): void {
     if (this.flash > 0 && this.flash % 2) return;
-    drawSprite(ctx, 'bug', this.cx, this.bottom + 3, this.face < 0, 0.8);
+    drawSprite(ctx, anim('bug_small', this.t), this.cx, this.bottom + 4, this.face < 0);
     if ((game.frame + this.x) % 40 < 3) { ctx.fillStyle = '#ff4fd8'; ctx.fillRect(Math.round(this.x) - 2, Math.round(this.y) + 2, this.w + 4, 1); }
   }
 }
@@ -265,7 +264,10 @@ export class QueenRegression extends Boss {
       ctx.scale(1.08, 0.88);
       ctx.translate(-this.cx, -(this.bottom + 1));
     }
-    drawSprite(ctx, this.spriteName, this.cx + shake, this.bottom + 1, flip, 2);
+    const frame = this.qstate === 'asleep' ? 'queen_sleep' : stunned ? 'queen_stun'
+      : this.qstate === 'lay' ? (this.stateT > 25 && this.stateT < 50 ? 'queen_lay_1' : 'queen_lay_0')
+      : this.qstate === 'scuttle' && game.freeze === 0 ? anim('queen_walk', this.t) : 'queen_walk_0';
+    drawSprite(ctx, frame, this.cx + shake, this.bottom + 1, flip, 2);
     ctx.restore();
     const vul = this.vulnerable(game) && this.qstate !== 'asleep';
     // Crown glints when it's open to a hit.
