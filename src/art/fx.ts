@@ -130,9 +130,9 @@ export function drawAnims(ctx: CanvasRenderingContext2D, anims: Anim[], camX: nu
         const p = t / period;
         const px = sx + Math.round(Math.sin(p * 6 + a.phase) * 3 + p * 10), py = sy - Math.round(p * 46);
         const r = 2 + Math.floor(p * 4);
-        ctx.globalAlpha = 0.35 * (1 - p);
-        ctx.fillStyle = '#c8d0e8';
-        ctx.fillRect(px - r, py - r + 1, r * 2, r * 2 - 2); ctx.fillRect(px - r + 1, py - r, r * 2 - 2, r * 2);
+        ctx.globalAlpha = 0.28 * (1 - p) * Math.min(1, p * 8);
+        ctx.fillStyle = '#b8c2e0';
+        for (let j = -r; j < r; j++) { const hw = Math.round(Math.sqrt(r * r - (j + 0.5) * (j + 0.5))); ctx.fillRect(px - hw, py + j, hw * 2, 1); }
         ctx.globalAlpha = 1;
         break;
       }

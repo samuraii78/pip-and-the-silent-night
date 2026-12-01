@@ -174,7 +174,7 @@ export class Level {
         }
         case 'S':
           if (this.playerTools.has('goggles')) {
-            ctx.fillStyle = 'rgba(160,230,255,0.28)'; ctx.fillRect(x, y + 1, 16, 4);
+            ctx.fillStyle = 'rgba(160,230,255,0.4)'; ctx.fillRect(x, y + 1, 16, 4);
             ctx.fillStyle = 'rgba(255,255,255,0.8)';
             for (let i = 0; i < 16; i++) if (((i + tx * 16 + (frame >> 2)) % 6) < 3) ctx.fillRect(x + i, y, 1, 1);
             ctx.fillStyle = 'rgba(90,170,230,0.6)'; ctx.fillRect(x, y + 5, 16, 1);

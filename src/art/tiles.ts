@@ -188,12 +188,12 @@ function paintEarth(c: Ctx): void {
     // Pebbles: small rounded stones with a lit top-left.
     const cx = Math.floor(wx / 6), cy = Math.floor(wy / 5);
     const ph = hash2(cx, cy, 7);
-    if (ph > 0.78) {
+    if (ph > 0.86) {
       const px = cx * 6 + 1 + Math.floor(hash2(cx, cy, 8) * 3), py = cy * 5 + 1 + Math.floor(hash2(cx, cy, 9) * 2);
       const dx = wx - px, dy = wy - py;
       if (dx >= 0 && dx < 3 && dy >= 0 && dy < 2 && !(dx === 2 && dy === 1)) {
         const pv = 0.55 + (dx === 0 && dy === 0 ? 0.3 : 0) - (dy === 1 ? 0.15 : 0) + (ph - 0.9);
-        col = ramp(p.brick, pv, wx, wy, 0.4);
+        col = ramp(hash2(cx, cy, 10) > 0.5 ? p.brick : p.earth, hash2(cx, cy, 10) > 0.5 ? pv - 0.1 : pv + 0.3, wx, wy, 0.4);
       } else if (dx >= 0 && dx < 3 && dy === 2) col = scale(col, 0.7);
     }
     b.set(wx, wy, outline(c, i, j, col, p.earth[0], p.earth[5]));

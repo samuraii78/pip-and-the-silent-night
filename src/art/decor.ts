@@ -643,8 +643,8 @@ function under(o: SceneObj, levelId: string): Placed {
 /** Turn scene objects into placed, paintable decor (play depth only). */
 export function placeDecor(objs: SceneObj[], levelId: string): Placed[] {
   const out: Placed[] = [];
-  // Painter's order: hall first, then everything else as listed.
-  const order = (k: string) => (k === 'hall' ? 0 : k === 'window' ? 1 : 2);
+  // Painter's order: hall, windows, trees (behind cottages), then everything else as listed.
+  const order = (k: string) => (k === 'hall' ? 0 : k === 'window' ? 1 : k === 'tree' ? 2 : 3);
   for (const o of [...objs].sort((a, b) => order(a.kind) - order(b.kind))) {
     switch (o.kind) {
       case 'tree': out.push(pine(o)); break;
