@@ -1,45 +1,44 @@
-// Tiny WebAudio blip synth for placeholder sound effects. M toggles mute.
+// Public audio API for gameplay code. The engine lives in src/audio/:
+//   engine.ts (context, mixer, voices, settings), sfx.ts (sound effects),
+//   tracks.ts + song.ts + player.ts (procedural music), ambience.ts,
+//   director.ts (reads game state each frame and picks music, ambience, foley).
+// M mutes everything, N toggles music only; both are remembered in localStorage.
+import { engine } from '../audio/engine';
+import type { SfxName } from '../audio/sfx';
 
-let ctx: AudioContext | null = null;
-let muted = false;
+export type Sfx = SfxName;
 
-export type Sfx = 'jump' | 'jingle' | 'gift' | 'dust' | 'hit' | 'hurt' | 'break' | 'melt' | 'spring' | 'checkpoint' | 'talk' | 'boss' | 'win' | 'buy' | 'error';
+/** Play a sound effect by name (no-op before the first key press or without WebAudio). */
+export function play(name: Sfx, vol = 1): void { engine.play(name, 0, vol); }
 
-const SFX: Record<Sfx, [number, number, number, OscillatorType][]> = {
-  jump: [[520, 0, 0.08, 'square']],
-  jingle: [[1320, 0, 0.06, 'triangle'], [1760, 0.05, 0.08, 'triangle']],
-  gift: [[660, 0, 0.07, 'square'], [880, 0.07, 0.07, 'square'], [1320, 0.14, 0.12, 'square']],
-  dust: [[1760, 0, 0.04, 'sine']],
-  hit: [[180, 0, 0.08, 'sawtooth']],
-  hurt: [[300, 0, 0.12, 'sawtooth'], [150, 0.1, 0.15, 'sawtooth']],
-  break: [[120, 0, 0.1, 'square'], [90, 0.06, 0.1, 'square']],
-  melt: [[400, 0, 0.15, 'sine'], [250, 0.1, 0.15, 'sine']],
-  spring: [[300, 0, 0.06, 'square'], [600, 0.05, 0.1, 'square']],
-  checkpoint: [[880, 0, 0.08, 'triangle'], [1175, 0.08, 0.08, 'triangle'], [1568, 0.16, 0.14, 'triangle']],
-  talk: [[700, 0, 0.03, 'square']],
-  boss: [[110, 0, 0.3, 'sawtooth'], [82, 0.25, 0.35, 'sawtooth']],
-  win: [[523, 0, 0.12, 'square'], [659, 0.12, 0.12, 'square'], [784, 0.24, 0.12, 'square'], [1047, 0.36, 0.3, 'square']],
-  buy: [[988, 0, 0.06, 'square'], [1319, 0.06, 0.1, 'square']],
-  error: [[160, 0, 0.15, 'square']]
-};
+/** Toggle all sound. Returns true when sound is now off. */
+export function toggleMute(): boolean { return engine.toggleMute(); }
 
-export function play(name: Sfx): void {
-  if (muted) return;
-  try {
-    ctx = ctx || new AudioContext();
-    const now = ctx.currentTime;
-    for (const [freq, at, dur, type] of SFX[name]) {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = type;
-      o.frequency.value = freq;
-      g.gain.setValueAtTime(0.06, now + at);
-      g.gain.exponentialRampToValueAtTime(0.001, now + at + dur);
-      o.connect(g).connect(ctx.destination);
-      o.start(now + at);
-      o.stop(now + at + dur + 0.02);
+/** Toggle music only (effects and ambience stay). Returns true when music is now off. */
+export function toggleMusic(): boolean { return engine.toggleMusic(); }
+
+export function isMuted(): boolean { return engine.muted; }
+export function isMusicOn(): boolean { return engine.musicOn; }
+
+// Console / test hook: window.pipAudio.state(), .render('woods', 8), .wav('woods', 8).
+if (typeof window !== 'undefined') {
+  (window as unknown as { pipAudio: unknown }).pipAudio = {
+    state: () => engine.state(),
+    engine,
+    async render(kind: string, id: string, seconds = 6, layers: Record<string, number> = {}) {
+      const r = await import('../audio/render');
+      const buf = kind === 'sfx' ? await r.renderSfx(id as Sfx)
+        : kind === 'amb' ? await r.renderAmbience(id as 'woods', seconds)
+        : await r.renderSong(id, seconds, layers);
+      return r.measure(buf);
+    },
+    async wav(kind: string, id: string, seconds = 6, layers: Record<string, number> = {}) {
+      const r = await import('../audio/render');
+      const buf = kind === 'amb' ? await r.renderAmbience(id as 'woods', seconds) : await r.renderSong(id, seconds, layers);
+      const bytes = r.encodeWav(buf);
+      let s = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return btoa(s);
     }
-  } catch { /* audio unavailable */ }
+  };
 }
-
-export function toggleMute(): boolean { muted = !muted; return muted; }

@@ -1,16 +1,11 @@
 // Tiny WebAudio helper for the Carol Lock bells and the bell tower. Respects the
 // game's mute toggle (M).
-import { toggleMute } from '../../engine/audio';
+import { isMuted as audioMuted } from '../../engine/audio';
 import { BELL_FREQ } from './carol';
 
 let ctx: AudioContext | null = null;
 
-/** audio.ts keeps its mute flag private; flipping it twice reads it without changing it. */
-export function isMuted(): boolean {
-  const flipped = toggleMute();
-  toggleMute();
-  return !flipped;
-}
+export function isMuted(): boolean { return audioMuted(); }
 
 function audio(): AudioContext | null {
   if (isMuted()) return null;

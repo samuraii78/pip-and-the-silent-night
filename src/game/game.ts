@@ -1,6 +1,7 @@
 // The game: fixed-step loop, scenes, camera, entities, damage, respawn.
 import { input } from '../engine/input';
-import { play, toggleMute, type Sfx } from '../engine/audio';
+import { play, toggleMute, toggleMusic, type Sfx } from '../engine/audio';
+import { audioFrame } from '../audio/director';
 import { Level, LEVELS } from '../world/level';
 import { TILE } from '../world/tiles';
 import { Player } from '../entities/player';
@@ -144,8 +145,7 @@ export class Game {
     if (s.level.timeMs < par) s.addScore(Math.floor((par - s.level.timeMs) / 1000) * 20);
     if (!s.level.hit) s.addScore(2000);
     s.challenges[s.levelId] = evaluateChallenges(this);
-    play('win');
-    this.scene = 'clear';
+    this.scene = 'clear'; // the audio director plays the level-clear jingle
     const next = String(Number(s.levelId) + 1);
     this.screens.levelClear(this, LEVELS[next] ? () => this.loadLevel(next) : null);
   }
@@ -158,8 +158,7 @@ export class Game {
     s.challenges[s.levelId] = evaluateChallenges(this);
     this.scene = 'dialogue';
     this.say(['FN-01', 'FN-02', 'FN-03', 'FN-04', 'FN-05'].map(id => line(id)), () => {
-      play('win');
-      this.scene = 'victory';
+      this.scene = 'victory'; // the audio director plays the fanfare
       this.screens.victory(this);
     });
   }
@@ -287,7 +286,12 @@ export class Game {
   /** One fixed 60 Hz step. Exposed for tests. */
   update(): void {
     this.frame++;
-    if (input.keyPressed('KeyM')) this.toast(toggleMute() ? 'Sound off' : 'Sound on', 60);
+    // M / N are letters on the initials screen, so they only toggle sound elsewhere.
+    if (this.scene !== 'victory') {
+      if (input.keyPressed('KeyM')) this.toast(toggleMute() ? 'Sound off' : 'Sound on', 60);
+      if (input.keyPressed('KeyN')) this.toast(toggleMusic() ? 'Music off. Pip will hum it instead.' : 'Music on', 90);
+    }
+    audioFrame(this);
     if (this.overlay) {
       this.overlay.update(this);
     } else if (this.scene === 'dialogue') {
