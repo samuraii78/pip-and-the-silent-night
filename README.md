@@ -54,3 +54,5 @@ docs/         MILESTONES.md
 ```
 
 See `docs/MILESTONES.md` for what each development session owns.
+
+Running two copies side by side (e.g. two worktrees): `WEB_PORT=5174 API_PORT=8788 npm run dev`.
