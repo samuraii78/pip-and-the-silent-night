@@ -195,7 +195,7 @@ function capDepth(src: TileSource, ch: string, ty: number, x: number): { d: numb
   const under = ty >= UNDER_ROW;
   if (ch === '~') return { d: 3, kind: 'ice' };
   if (under) return p.rock_style === 'crystal' ? { d: 4 + Math.round(vnoise(x, 0, 6, 101) * 2), kind: 'frost' } : { d: 5, kind: p.rock_style === 'earth' ? 'moss' : 'rim' };
-  if (p.ground_style === 'cobble' && (src.backKind(Math.floor(x / T), ty - 1) === Back.Hall)) return { d: 3, kind: 'rim' };
+  if (p.ground_style === 'cobble' && (src.backKind(Math.floor(x / T), ty - 1) === Back.Hall)) return { d: 5, kind: 'rim' };
   if (p.ground_style === 'icerock') return { d: 4 + Math.round(vnoise(x, 0, 8, 102) * 2), kind: 'frost' };
   return { d: 6 + Math.round(vnoise(x, 0, 7, 103) * 4), kind: 'snow' };
 }
@@ -277,7 +277,8 @@ function capColor(p: Palette, kind: string, u: number, v: number, cd: number, x:
     return v < 1 ? 0xeee6f6 : v < 2 ? 0xc4b8d4 : v < 3 ? (hash2(x, 0, 142) > 0.4 ? 0x9c8cac : p.rock[5]) : p.rock[5];
   }
   // Stone rim: warm/cool rim light on top edges.
-  return v < 1 ? mix(p.rim, 0xffffff, 0.3) : v < 2 ? mix(p.rim, p.block[5], 0.4) : v < 3 ? p.block[5] : p.block[4];
+  // A clear lit lip (2 px) fading into the stone, so floors read against same-coloured walls.
+  return v < 2 ? mix(p.rim, 0xffffff, 0.35 - v * 0.15) : v < 3 ? mix(p.rim, p.block[5], 0.5) : v < 4 ? p.block[5] : p.block[4];
 }
 
 function icicles(buf: Bitmap, src: TileSource, X: number, Y: number, tx: number, ty: number, n: number): void {
