@@ -325,5 +325,8 @@ export function evaluateChallenges(g: Game): boolean[] {
   if (id === '1') third = s.bugsTotal > 0 && s.bugs >= s.bugsTotal;
   if (id === '2') { third = s.puzzlesSolved.has('modules'); fifth = s.bossDefeated && !s.hit; }
   if (id === '3') { third = s.puzzlesSolved.has('phishing'); fifth = s.bossDefeated && s.bossTimeMs > 0 && s.bossTimeMs < 60000; }
-  return [allGifts, puzzles, third, tickets, fifth];
+
+  // Level 3: puzzlesSolved also holds the phishing-elf entries, so name the two puzzles.
+  const finalPuzzles = id === '3' ? s.puzzlesSolved.has('drawbridge') && s.puzzlesSolved.has('carol') : puzzles;
+  return [allGifts, finalPuzzles, third, tickets, fifth];
 }

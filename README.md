@@ -33,6 +33,8 @@ Gadgets (bought in the level stores with pixie dust): **V** uses the selected ga
 
 Stores: stand at the stall and press **E**. **Up / Down** choose · **E** or Enter buy · **Esc** leave. Bonus rounds (level-clear screen): **Up / Down** choose · Enter play; in a round, Esc quits without pay.
 
+Humbug Keep firewalls: stand next to one with the Security Pass and press E. The Carol Lock bell keypad also takes 1–5 (or ←/→ and Enter, or the mouse); Esc leaves it.
+
 ## Scripts
 
 | Command | |
