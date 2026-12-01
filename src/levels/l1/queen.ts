@@ -81,7 +81,7 @@ export class Hatchling extends Enemy {
   }
   update(game: Game): void {
     super.update(game);
-    this.vx = this.face * 1.0;
+    this.vx = this.face * 0.5;
     const r = this.physics(game);
     if (r.hitWallX) this.face *= -1;
   }
@@ -136,16 +136,18 @@ export class QueenRegression extends Boss {
         break;
       case 'turn':
         this.vx = 0;
-        if (this.stateT > 18) { this.face *= -1; this.qstate = 'scuttle'; this.stateT = 0; }
+        if (this.stateT > 30) { this.face *= -1; this.qstate = 'scuttle'; this.stateT = 0; }
         break;
       case 'lay':
         this.vx = 0;
-        if (this.stateT === 30) this.layEgg(game);
-        if (this.stateT > 50) { this.qstate = 'scuttle'; this.stateT = 0; }
+        // Readable wind-up: she stops, crouches, then the egg drops.
+        if (this.stateT === 40) this.layEgg(game);
+        if (this.stateT > 65) { this.qstate = 'scuttle'; this.stateT = 0; }
         break;
       case 'scuttle': {
         const hurt = this.maxHp - this.hp;
-        this.vx = this.face * (1.0 + hurt * 0.09);
+        // Boss walk pace (~0.45), a little quicker as she gets hurt.
+        this.vx = this.face * (0.45 + hurt * 0.03);
         if (!l1.nestWiped && ++this.layT >= LAY_EVERY && this.onGround) {
           this.layT = 0;
           if (this.brood.length < MAX_BROOD) { this.qstate = 'lay'; this.stateT = 0; }
@@ -255,7 +257,7 @@ export class QueenRegression extends Boss {
     const flip = this.face < 0;
     const stunned = this.stunned;
     const shake = this.qstate === 'lay' || (stunned && this.stun < 30) ? ((game.frame >> 1) % 2) : 0;
-    const squash = this.qstate === 'lay' && this.stateT > 15 && this.stateT < 35;
+    const squash = this.qstate === 'lay' && this.stateT > 15 && this.stateT < 45;
     ctx.save();
     if (squash) {
       // Bend down to lay.
