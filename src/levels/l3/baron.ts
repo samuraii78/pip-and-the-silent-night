@@ -1,8 +1,8 @@
-// Baron Humbug, the final boss (HP 12, three phases), plus his projectiles.
+// Baron Humbug, the final boss (HP 9, three phases of 3), plus his projectiles.
 //   Phase 1: walks at Pip, lobs three arcing coal lumps, then leaps.
-//   Phase 2 (<= 8 HP): flings ticket bombs (touch within 5 s or they hatch a Glitch Bug)
+//   Phase 2 (<= 6 HP): flings ticket bombs (touch within 5 s or they hatch a Glitch Bug)
 //            and holds a coal shield that blocks frontal hits, unless the generator is off.
-//   Phase 3 (<= 4 HP): mute field (jump sounds muted, arena ledges flicker), two Malware Imps join.
+//   Phase 3 (<= 3 HP): mute field (jump sounds muted, arena ledges flicker), two Malware Imps join.
 // Traps: the bell tower stuns him (stun()), the monocle glint doubles damage for goggle wearers,
 // and the generator shutdown removes the shield and the imps.
 import { Entity, createEntity, type DamageSource } from '../../entities/entity';
@@ -13,7 +13,7 @@ import { TILE } from '../../world/tiles';
 import type { Game } from '../../game/game';
 import { line } from '../../game/script';
 import { l3, ARENA } from './state';
-import { above } from '../../sprites/index';
+import { above, CHAR_DETAIL } from '../../sprites/index';
 
 const COAL_G = 0.1;
 const GLINT_CYCLE = 260;
@@ -29,7 +29,10 @@ export class Baron extends Enemy {
   spriteName = 'baron';
   awake = false;
   phase: 1 | 2 | 3 = 1;
-  maxHp = 12;
+  maxHp = 9;
+  /** Phase 2 starts at this HP or below, phase 3 at P3_AT or below. */
+  static readonly P2_AT = 6;
+  static readonly P3_AT = 3;
   timer = 0;
   wokeAt = 0;
   stun = 0;
@@ -64,8 +67,8 @@ export class Baron extends Enemy {
       if (playerInArena(game) && game.scene === 'play') this.wake(game);
       return;
     }
-    if (this.phase === 1 && this.hp <= 8) { this.enterPhase2(game); return; }
-    if (this.phase === 2 && this.hp <= 4) { this.enterPhase3(game); return; }
+    if (this.phase === 1 && this.hp <= Baron.P2_AT) { this.enterPhase2(game); return; }
+    if (this.phase === 2 && this.hp <= Baron.P3_AT) { this.enterPhase3(game); return; }
     if (this.stun > 0) {
       this.stun--;
       this.hostile = this.stun === 0;
@@ -248,7 +251,8 @@ export class Baron extends Enemy {
 
   draw(ctx: CanvasRenderingContext2D, game: Game): void {
     const flip = this.face < 0;
-    const left = Math.round(this.cx - 16), top = Math.round(this.bottom + 1 - 32);
+    // His art is 32 units tall at 1x and drawn at the character detail scale.
+    const k = CHAR_DETAIL, left = Math.round(this.cx - 16 * k), top = Math.round(this.bottom + 1 - 32 * k);
     if (this.phase === 3 && this.awake) {
       // Mute field: slow rings of silence rolling out from him.
       for (let k = 0; k < 3; k++) {
@@ -271,11 +275,12 @@ export class Baron extends Enemy {
       if (crouch && (game.frame >> 2) % 2) { ctx.fillStyle = '#9a9a9a'; ctx.fillRect(Math.round(this.x) - 2, Math.round(this.bottom) - 1, 3, 1); ctx.fillRect(Math.round(this.x + this.w) - 1, Math.round(this.bottom) - 1, 3, 1); }
       if (this.shielded) {
         const sx = this.face > 0 ? Math.round(this.x + this.w - 2) : Math.round(this.x - 6);
-        drawSprite(ctx, anim('coal_shield', game.frame), sx + 4, top + 31, this.face < 0);
+        drawSprite(ctx, anim('coal_shield', game.frame), sx + 4, top + 31 * k, this.face < 0);
       }
     }
     if (this.glinting && game.state.has('goggles')) {
-      const mx = left + (flip ? 6 * 2 : 9 * 2) + 1, my = top + 6 * 2 + 1;
+      // The monocle sits on his far eye, 20.5 x 12.5 units into the 32-unit art.
+      const mx = Math.round(left + (flip ? 32 - 20.5 : 20.5) * k), my = Math.round(top + 12.5 * k);
       const s = 2 + ((game.frame >> 2) % 3);
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(mx - s, my, s * 2 + 1, 1); ctx.fillRect(mx, my - s, 1, s * 2 + 1);
@@ -294,7 +299,7 @@ export class Baron extends Enemy {
       ctx.fillStyle = this.phase === 3 ? '#ff4fd8' : this.phase === 2 ? '#ff8a1f' : '#c43cff';
       ctx.fillRect(x, y, Math.max(0, Math.round((w * this.hp) / this.maxHp)), 3);
       ctx.fillStyle = '#f4f8ff';
-      ctx.fillRect(x + Math.round((w * 8) / 12), y, 1, 3); ctx.fillRect(x + Math.round((w * 4) / 12), y, 1, 3);
+      ctx.fillRect(x + Math.round((w * Baron.P2_AT) / this.maxHp), y, 1, 3); ctx.fillRect(x + Math.round((w * Baron.P3_AT) / this.maxHp), y, 1, 3);
     }
   }
 }

@@ -276,7 +276,7 @@ export class GrumpYeti extends Boss {
     if (this.awake || this.hp < this.maxHp) {
       const w = 40, bx = Math.round(this.cx - w / 2), by = Math.round(above(this, 14));
       ctx.fillStyle = '#1a1220'; ctx.fillRect(bx - 1, by - 1, w + 2, 4);
-      ctx.fillStyle = this.stunned ? '#ffd447' : '#c43cff'; ctx.fillRect(bx, by, Math.round((w * this.hp) / this.maxHp), 2);
+      ctx.fillStyle = this.stunned ? '#ffd447' : '#c43cff'; ctx.fillRect(bx, by, Math.round((w * Math.max(0, this.hp)) / this.maxHp), 2);
     }
   }
 }

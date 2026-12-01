@@ -17,7 +17,7 @@ import { TILE } from '../../world/tiles';
 import type { Game } from '../../game/game';
 import { line } from '../../game/script';
 import { l1 } from './state';
-import { above } from '../../sprites/index';
+import { above, CHAR_DETAIL } from '../../sprites/index';
 
 export const LAY_EVERY = 600;      // frames (~10 s)
 export const HATCH_AFTER = 180;    // frames (3 s)
@@ -274,7 +274,8 @@ export class QueenRegression extends Boss {
     // Crown glints when it's open to a hit.
     if (vul && (game.frame >> 3) % 2) {
       ctx.fillStyle = '#ffffff';
-      const crownX = Math.round(this.cx + (flip ? 3 : -3));
+      // The crown sits 6 design px ahead of the art's middle: 3 units, times the detail scale.
+      const crownX = Math.round(this.cx + (flip ? -3 : 3) * CHAR_DETAIL);
       ctx.fillRect(crownX - 1, Math.round(above(this, 5)), 3, 1);
       ctx.fillRect(crownX, Math.round(above(this, 6)), 1, 3);
     }

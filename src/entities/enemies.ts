@@ -307,7 +307,7 @@ registerEntity('f', (x, y) => new PhishingElf(x, y));
 const BOSS_INFO: Record<string, { name: string; sprite: string; hp: number; intro: string[]; outro: string[]; table: DamageTable }> = {
   '1': { name: 'Queen Regression', sprite: 'queen', hp: 8, intro: ['L1-QR-01', 'L1-QR-02'], outro: ['L1-QR-03'], table: { hammer: 1, swatter: 2, torch: 1, stomp: 1, bomb: 2, trap: 3 } },
   '2': { name: 'Grump Yeti', sprite: 'grump', hp: 6, intro: ['L2-YE-01'], outro: ['L2-YE-03'], table: { torch: 1, bomb: 1, trap: 2, sled: 2 } },
-  '3': { name: 'Baron Humbug', sprite: 'baron', hp: 12, intro: ['L3-BH-01', 'L3-BH-02', 'L3-BH-03', 'L3-BH-04'], outro: ['L3-BH-07'], table: { hammer: 1, swatter: 1, torch: 1, stomp: 1, bomb: 2, trap: 3 } }
+  '3': { name: 'Baron Humbug', sprite: 'baron', hp: 9, intro: ['L3-BH-01', 'L3-BH-02', 'L3-BH-03', 'L3-BH-04'], outro: ['L3-BH-07'], table: { hammer: 1, swatter: 1, torch: 1, stomp: 1, bomb: 2, trap: 3 } }
 };
 
 /**
@@ -369,7 +369,7 @@ export class Boss extends Enemy {
     if (this.awake) {
       const w = 40, x = Math.round(this.cx - w / 2), y = Math.round(above(this, 8));
       ctx.fillStyle = '#1a1220'; ctx.fillRect(x - 1, y - 1, w + 2, 4);
-      ctx.fillStyle = '#c43cff'; ctx.fillRect(x, y, Math.round((w * this.hp) / this.maxHp), 2);
+      ctx.fillStyle = '#c43cff'; ctx.fillRect(x, y, Math.round((w * Math.max(0, this.hp)) / this.maxHp), 2);
     }
     void game;
   }

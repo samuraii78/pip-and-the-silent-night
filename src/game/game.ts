@@ -169,8 +169,12 @@ export class Game {
     s.challenges[s.levelId] = evaluateChallenges(this);
     this.scene = 'dialogue';
     this.say(['FN-01', 'FN-02', 'FN-03', 'FN-04', 'FN-05'].map(id => line(id)), () => {
-      this.scene = 'victory'; // the audio director plays the fanfare
-      this.screens.victory(this);
+      // The Keep's challenges and bonus rounds first, like every other level; then the victory screen.
+      this.scene = 'clear';
+      this.screens.levelClear(this, () => {
+        this.scene = 'victory'; // the audio director plays the fanfare
+        this.screens.victory(this);
+      }, 'To the victory ▶');
     });
   }
 

@@ -95,7 +95,7 @@ export class Screens {
       <div class="buttons"><button data-act="confirm" class="primary">Go! ▶</button></div>`, () => { this.close(); done(); });
   }
 
-  levelClear(game: Game, next: (() => void) | null): void {
+  levelClear(game: Game, next: (() => void) | null, nextLabel = 'Next level ▶'): void {
     const s = game.state;
     const ch = s.challenges[s.levelId] || [];
     const names = CHALLENGE_NAMES[s.levelId] || [];
@@ -110,10 +110,10 @@ export class Screens {
       <h2>Challenges</h2>
       <ul class="challenges">${names.map((n, i) => `<li class="${ch[i] ? 'done' : ''}">${ch[i] ? '★' : '☆'} ${escapeHtml(n)}${ch[i] ? ' <em>bonus round unlocked</em>' : ''}</li>`).join('')}</ul>
       ${ch.some(Boolean) ? '<p class="note">Each challenge unlocks a bonus round. Rounds pay pixie dust the first time. ↑ ↓ choose · Enter play.</p>' : ''}
-      <div class="buttons">${bonusButtons(game)}<button data-act="confirm" class="primary">${next ? 'Next level ▶' : 'Finish'}</button></div>`,
+      <div class="buttons">${bonusButtons(game)}<button data-act="confirm" class="primary">${next ? nextLabel : 'Finish'}</button></div>`,
       () => { this.close(); if (next) next(); else this.title(); });
     game.scene = 'clear';
-    bonusMenu(game, this.el, () => this.levelClear(game, next));
+    bonusMenu(game, this.el, () => this.levelClear(game, next, nextLabel));
   }
 
   pause(resume: () => void): void {

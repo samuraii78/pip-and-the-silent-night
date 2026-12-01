@@ -24,13 +24,22 @@ export function queen(pose: { step?: number; lay?: number; stun?: boolean; sleep
   a.ellipse(22, 22 + by, 15, 7, WING, { shade: 'soft' });
   a.ellipse(18, 30 + by, 11, 5, WING, { shade: 'soft' });
   a.line(36, 26 + by, 10, 20 + by, WING[1]);
-  // back legs
-  const legPairs = [[30, 52], [42, 54], [52, 52]];
-  legPairs.forEach(([x, y], i) => {
-    const sw = ((i + step) % 2 ? 3 : -3) * (lay || pose.stun || pose.sleep ? 0 : 1);
-    a.capsule(x - 3, y + by, x - 8 + sw, G - 6, 1.4, LEG);
-    a.capsule(x - 8 + sw, G - 6, x - 6 + sw, G - 1, 1.2, LEG);
-  });
+  // Six insect legs, each bent at the knee: the back pair reaches back, the front pair
+  // forward. Far-side legs first (shadowed), near-side legs after the body.
+  const legPairs = [[32, 54], [42, 55], [50, 52]];
+  const still = lay || pose.stun || pose.sleep ? 0 : 1;
+  const insectLeg = (x: number, y: number, i: number, near: boolean) => {
+    const dir = i === 0 ? -1 : i === 2 ? 1 : near ? 0.4 : -0.4;
+    const sw = ((i + step + (near ? 1 : 0)) % 2 ? 3 : -3) * still;
+    // the knee arches up and out above where the leg joins the body
+    const kx = x + dir * 8 + sw * 0.5, ky = y - 5 + by;
+    const fx = x + dir * 13 + sw, fy = G - 1;
+    const r = near ? LEG : (['#140a1e', '#140a1e', '#2e1a3e', '#2e1a3e', '#4a2e5e'] as Ramp);
+    a.capsule(x, y + by, kx, ky, near ? 1.6 : 1.4, r, { shade: near ? 'bevel' : 2 });
+    a.capsule(kx, ky, fx, fy, near ? 1.3 : 1.2, r, { shade: near ? 'bevel' : 2 });
+    if (near) a.set(fx, fy, PINK[2]);
+  };
+  legPairs.forEach(([x, y], i) => insectLeg(x - 2, y, i, false));
   // abdomen: a big striped egg sac
   const abx = 26, aby = 48 + by + (lay ? 3 : 0);
   a.ellipse(abx, aby, 20, 14 - (lay ? 1 : 0), SHELL);
@@ -40,20 +49,14 @@ export function queen(pose: { step?: number; lay?: number; stun?: boolean; sleep
   }
   a.set(18, aby - 8, GREEN[3]); a.set(19, aby - 8, GREEN[3]); a.set(28, aby - 4, GREEN[3]); a.set(12, aby + 2, GREEN[2]);
   if (lay) a.ellipse(8, aby + 8, 4, 5, LILAC);
-  // thorax
+  // thorax: upright, so her head sits on top of it, facing forward (right)
   a.ellipse(46, 40 + by, 11, 13, SHELL);
   a.rect(40, 44 + by, 13, 2, SHELL, { shade: 1, ol: false });
-  // front legs
-  legPairs.forEach(([x, y], i) => {
-    const sw = ((i + step + 1) % 2 ? 3 : -3) * (lay || pose.stun || pose.sleep ? 0 : 1);
-    a.capsule(x + 4, y + by, x + 7 + sw, G - 7, 1.5, LEG);
-    a.capsule(x + 7 + sw, G - 7, x + 9 + sw, G - 1, 1.3, LEG);
-    a.set(x + 9 + sw, G - 1, PINK[2]);
-  });
-  // ruff collar
-  for (let i = 0; i < 5; i++) a.ellipse(36 + i * 4, 29 + by, 3, 2.5, SNOW, { shade: 'soft' });
-  // head
-  const hx = 37, hy = 19 + by;
+  legPairs.forEach(([x, y], i) => insectLeg(x + 4, y, i, true));
+  // ruff collar, centred under the head
+  for (let i = 0; i < 5; i++) a.ellipse(39 + i * 4, 29 + by, 3, 2.5, SNOW, { shade: 'soft' });
+  // head: on top of the thorax, a little forward
+  const hx = 45, hy = 19 + by;
   a.ellipse(hx, hy, 11, 9.5, GREEN);
   // compound eyes
   const eyes = (x: number) => {
@@ -69,8 +72,8 @@ export function queen(pose: { step?: number; lay?: number; stun?: boolean; sleep
   // antennae
   a.line(hx - 1, hy - 8, hx - 6, hy - 17, GREEN[0]); a.set(hx - 6, hy - 17, PINK[2]); a.set(hx - 7, hy - 17, PINK[2]);
   a.line(hx + 8, hy - 7, hx + 15, hy - 14, GREEN[0]); a.set(hx + 15, hy - 14, PINK[2]); a.set(hx + 16, hy - 14, PINK[2]);
-  // crown (the weak spot), centred 6 px behind the middle of the sprite
-  crown(a, 34, hy - 16, pose.stun ? 2 : 0);
+  // crown (the weak spot) on top of her head: 6 design px ahead of the sprite's middle
+  crown(a, hx + 1, hy - 16, pose.stun ? 2 : 0);
   return a;
 }
 
