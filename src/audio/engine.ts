@@ -16,7 +16,8 @@ import { RECIPES, VOICES, type SfxName } from './sfx';
 import { Ambience, type AmbienceId } from './ambience';
 
 const MAX_SFX_VOICES = 14;
-const LOOKAHEAD = 0.25;
+// Music is queued this far ahead, so a slow frame or a GC pause can't open a gap.
+const LOOKAHEAD = 0.45;
 const LOOKAHEAD_HIDDEN = 1.6;
 const TICK_MS = 25;
 const LEVELS = { master: 0.9, music: 0.6, sfx: 0.85, amb: 0.4 };
@@ -128,7 +129,7 @@ export class AudioEngine {
         const AC: typeof AudioContext | undefined = typeof window !== 'undefined'
           ? (window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext) : undefined;
         if (!AC) { this.failed = true; return; }
-        const ctx = new AC({ latencyHint: 'interactive' });
+        const ctx = new AC({ latencyHint: 'balanced' }) // 'interactive' buffers are tiny and crackle on busy machines;
         this.g = buildGraph(ctx);
         this.applyVolumes(true);
         this.timer = window.setInterval(() => this.tick(), TICK_MS);
@@ -324,6 +325,23 @@ export class AudioEngine {
   }
 
   // ---------------- scheduler ----------------
+
+  /**
+   * Queue music and ambience `secs` ahead right now. Call just before a known main-thread
+   * stall (building a level's art): the audio thread keeps playing what is queued, so the
+   * stall can't open a gap in the music.
+   */
+  prefill(secs = 2): void {
+    const g = this.ready();
+    if (!g) return;
+    try {
+      const now = g.ctx.currentTime, until = now + secs;
+      this.song?.scheduleUntil(until, now);
+      for (const s of this.stings) s.scheduleUntil(until, now);
+      this.amb?.tick(until);
+    } catch (e) { this.fail(e); }
+  }
+
 
   private tick(): void {
     const g = this.ready();

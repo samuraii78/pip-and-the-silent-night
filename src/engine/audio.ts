@@ -11,6 +11,9 @@ export type Sfx = SfxName;
 /** Play a sound effect by name (no-op before the first key press or without WebAudio). */
 export function play(name: Sfx, vol = 1): void { engine.play(name, 0, vol); }
 
+/** Queue music ahead before a known stall (level art build), so it can't stutter. */
+export function prefillMusic(secs = 2): void { engine.prefill(secs); }
+
 /** Toggle all sound. Returns true when sound is now off. */
 export function toggleMute(): boolean { return engine.toggleMute(); }
 
