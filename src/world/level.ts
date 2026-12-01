@@ -1,5 +1,10 @@
 // A playable level: tile grid, decor, entity spawns and tile rendering.
-import { generateLevel, type Decor, W, H } from './levelgen';
+import { generateLevel, type Scene, W, H } from './levelgen';
+import { ladderBulbs, GROUND_ROW } from '../art/tiles';
+import { paintRegion, repaintRect } from '../art/paint';
+import { placeDecor, type Placed, type Anim, type Light } from '../art/decor';
+import { Background } from '../art/background';
+import { drawAnims, drawLights, drawFireTile, drawWaterTile } from '../art/fx';
 import { TILE, TILES, tileDef, type ToolId } from './tiles';
 import { createEntity, type Entity } from '../entities/entity';
 
@@ -24,7 +29,7 @@ export class Level {
   readonly id: string;
   readonly info: LevelInfo;
   readonly grid: string[][];
-  readonly decor: Decor[][];
+  readonly scene: Scene;
   readonly theme: ReturnType<typeof generateLevel>['theme'];
   readonly widthPx = W * TILE;
   readonly heightPx = H * TILE;
@@ -36,13 +41,18 @@ export class Level {
   private layer: HTMLCanvasElement | null = null;
   private crumbling = new Map<string, number>();
   private restore = new Map<string, number>();
+  private bg: Background | null = null;
+  private placed: Placed[] = [];
+  private lights: Light[] = [];
+  private anims: Anim[] = [];
+  private hall: [number, number] | null = null;
 
   constructor(id: string, variant = 0) {
     this.id = id;
     this.info = LEVELS[id] || LEVELS['1'];
     const gen = generateLevel(id, variant);
     this.grid = gen.grid;
-    this.decor = gen.decor;
+    this.scene = gen.scene;
     this.theme = gen.theme;
     this.spawnEntities();
   }
@@ -116,179 +126,118 @@ export class Level {
   isCrumbling(tx: number, ty: number): boolean { return this.crumbling.has(tx + ',' + ty); }
 
   // ---------- rendering ----------
+  // Painting lives in src/art/*: tiles and decor are rendered pixel by pixel
+  // into one cached layer (transparent where the parallax sky shows through);
+  // animated tiles, decor animations and glows are drawn per frame for the
+  // visible area only.
+
+  private ensureArt(vw: number, vh: number): void {
+    if (this.layer) return;
+    const hallObj = this.scene.objs.find(o => o.kind === 'hall');
+    this.hall = hallObj ? [hallObj.x, hallObj.x + (hallObj.w || 0) - 1] : null;
+    this.placed = placeDecor(this.scene.objs, this.id);
+    this.lights = this.placed.flatMap(p => p.lights);
+    this.anims = this.placed.flatMap(p => p.anims);
+    this.bg = new Background(this.id, this.scene, this.widthPx, this.heightPx, vw, vh);
+    this.buildLayer();
+  }
+
+  /** TileSource for the art painters. */
+  indoor(tx: number, ty: number): boolean {
+    return !!this.hall && tx >= this.hall[0] && tx <= this.hall[1] && ty >= 6 && ty <= GROUND_ROW;
+  }
 
   draw(ctx: CanvasRenderingContext2D, camX: number, camY: number, vw: number, vh: number, frame: number): void {
-    if (!this.layer) this.buildLayer();
-    ctx.drawImage(this.layer!, Math.floor(camX), Math.floor(camY), vw, vh, 0, 0, vw, vh);
-    // Dynamic tiles: hidden platforms, zappers, lifts, crumbling shake.
-    const tx0 = Math.floor(camX / TILE), tx1 = Math.ceil((camX + vw) / TILE);
-    const ty0 = Math.floor(camY / TILE), ty1 = Math.ceil((camY + vh) / TILE);
+    this.ensureArt(vw, vh);
+    const cx = Math.floor(camX), cy = Math.floor(camY);
+    this.bg!.draw(ctx, cx, cy, frame);
+    ctx.drawImage(this.layer!, cx, cy, vw, vh, 0, 0, vw, vh);
+    // Animated tiles in view.
+    const tx0 = Math.floor(cx / TILE), tx1 = Math.ceil((cx + vw) / TILE);
+    const ty0 = Math.floor(cy / TILE), ty1 = Math.ceil((cy + vh) / TILE);
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
       const ch = this.tile(tx, ty);
-      const x = tx * TILE - Math.floor(camX), y = ty * TILE - Math.floor(camY);
-      if (ch === 'S' && this.playerTools.has('goggles')) {
-        ctx.fillStyle = 'rgba(255,255,255,0.75)';
-        for (let i = 0; i < 16; i += 4) ctx.fillRect(x + i, y, 2, 3);
-        ctx.fillStyle = 'rgba(160,220,255,0.35)';
-        ctx.fillRect(x, y + 3, 16, 2);
-      } else if (ch === 'e') {
-        const on = zapperOn(frame, tx);
-        ctx.fillStyle = '#4a4a5a';
-        ctx.fillRect(x + 7, y, 2, 16);
-        if (on) {
-          const cols = ['#ff3b3b', '#ffd447', '#4ee07a', '#4fa3ff'];
-          for (let i = 0; i < 4; i++) { ctx.fillStyle = cols[(i + (frame >> 3)) % 4]; ctx.fillRect(x + 5, y + 2 + i * 4, 6, 3); }
-          ctx.fillStyle = 'rgba(182,255,59,0.35)';
-          ctx.fillRect(x + 2, y, 12, 16);
+      const x = tx * TILE - cx, y = ty * TILE - cy;
+      switch (ch) {
+        case '!': drawFireTile(ctx, x, y, tx, ty, frame); break;
+        case 'W': drawWaterTile(ctx, x, y, tx, this.tile(tx, ty - 1) !== 'W', frame); break;
+        case 'L': {
+          const bulbs = ladderBulbs(tx, ty);
+          for (let k = 0; k < bulbs.length; k++) {
+            const ph = (Math.floor(frame / 20) + tx * 2 + ty + k * 3) % 5;
+            if (ph === 0) continue;
+            ctx.fillStyle = FAIRY[(tx + ty * 3 + k + Math.floor(frame / 100)) % FAIRY.length];
+            ctx.fillRect(x + bulbs[k][0], y + bulbs[k][1], 1, 1);
+            if (ph >= 3) { ctx.globalAlpha = 0.35; ctx.fillRect(x + bulbs[k][0] - 1, y + bulbs[k][1], 3, 1); ctx.fillRect(x + bulbs[k][0], y + bulbs[k][1] - 1, 1, 3); ctx.globalAlpha = 1; }
+          }
+          break;
         }
-      } else if (ch === 'w') {
-        ctx.fillStyle = 'rgba(200,240,255,0.5)';
-        for (let i = 0; i < 3; i++) {
-          const yy = (y + 16 - ((frame * 2 + i * 6 + tx * 5) % 16));
-          ctx.fillRect(x + 3 + i * 4, yy, 1, 4);
+        case 'S':
+          if (this.playerTools.has('goggles')) {
+            ctx.fillStyle = 'rgba(160,230,255,0.28)'; ctx.fillRect(x, y + 1, 16, 4);
+            ctx.fillStyle = 'rgba(255,255,255,0.8)';
+            for (let i = 0; i < 16; i++) if (((i + tx * 16 + (frame >> 2)) % 6) < 3) ctx.fillRect(x + i, y, 1, 1);
+            ctx.fillStyle = 'rgba(90,170,230,0.6)'; ctx.fillRect(x, y + 5, 16, 1);
+          }
+          break;
+        case 'e':
+          if (zapperOn(frame, tx)) {
+            ctx.fillStyle = 'rgba(182,255,59,0.18)'; ctx.fillRect(x + 2, y, 12, 16);
+            ctx.fillStyle = (frame >> 1) & 1 ? '#f0ffc0' : '#b6ff3b';
+            let ax = x + 8;
+            for (let j = 0; j < 16; j += 2) {
+              const nx = x + 5 + Math.floor(hash01(tx * 31 + j, ty * 17 + (frame >> 1)) * 7);
+              ctx.fillRect(Math.min(ax, nx), y + j, Math.abs(nx - ax) + 1, 1); ctx.fillRect(nx, y + j + 1, 1, 1);
+              ax = nx;
+            }
+          }
+          break;
+        case 'w': {
+          ctx.fillStyle = 'rgba(210,245,255,0.55)';
+          for (let i = 0; i < 3; i++) {
+            const yy = y + 16 - ((frame * 2 + i * 6 + tx * 5 + ty * 16) % 16);
+            ctx.fillRect(x + 3 + i * 4 + ((frame >> 3) + i) % 2, yy, 1, 3);
+          }
+          break;
         }
-      } else if (ch === 'c' && this.isCrumbling(tx, ty)) {
-        ctx.fillStyle = 'rgba(0,0,0,0.25)';
-        ctx.fillRect(x + ((frame >> 1) % 2), y, 16, 5);
+        case 'c':
+          if (this.isCrumbling(tx, ty)) {
+            const dx = (frame >> 1) % 2 ? 1 : -1;
+            ctx.drawImage(this.layer!, tx * TILE, ty * TILE, TILE, 8, x + dx, y, TILE, 8);
+            ctx.fillStyle = '#a86a38';
+            ctx.fillRect(x + ((frame * 5 + tx) % 14) + 1, y + 8 + (frame % 6), 1, 1);
+          }
+          break;
       }
     }
+    drawAnims(ctx, this.anims, cx, cy, vw, vh, frame);
+    drawLights(ctx, this.lights, cx, cy, vw, vh, frame);
   }
 
   private buildLayer(): void {
     const c = document.createElement('canvas');
     c.width = this.widthPx; c.height = this.heightPx;
     this.layer = c;
-    const g = c.getContext('2d')!;
-    for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) this.paintCell(g, tx, ty);
+    const buf = paintRegion(this, this.placed, 0, 0, W - 1, H - 1);
+    c.getContext('2d')!.putImageData(buf.toImageData(), 0, 0);
   }
 
   private repaint(tx: number, ty: number): void {
     if (!this.layer) return;
-    const g = this.layer.getContext('2d')!;
-    for (let y = ty - 1; y <= ty + 1; y++) for (let x = tx - 1; x <= tx + 1; x++) if (x >= 0 && y >= 0 && x < W && y < H) this.paintCell(g, x, y);
+    const [x0, y0, x1, y1] = repaintRect(tx, ty);
+    const buf = paintRegion(this, this.placed, x0, y0, x1, y1);
+    this.layer.getContext('2d')!.putImageData(buf.toImageData(), x0 * TILE, y0 * TILE);
   }
+}
 
-  private paintCell(g: CanvasRenderingContext2D, tx: number, ty: number): void {
-    const x = tx * TILE, y = ty * TILE;
-    g.fillStyle = ty >= 14 ? this.theme.under : skyRow(this.theme.sky, ty);
-    g.fillRect(x, y, TILE, TILE);
-    const d = this.decor[ty][tx];
-    const ch = this.grid[ty][tx];
-    if (d && (ch === '.' || !tileDef(ch).solid)) {
-      const inset = Math.max(0, Math.round(-d[1] * 16 / 12));
-      g.fillStyle = d[0];
-      g.fillRect(x + inset, y + inset, TILE - inset * 2, TILE - inset * 2);
-    }
-    paintTile(g, ch, x, y, tx, ty, this);
-  }
+const FAIRY = ['#ff3b3b', '#ffd447', '#4fa3ff', '#4ee07a', '#ff9cf0'];
+
+function hash01(a: number, b: number): number {
+  let h = (Math.imul(a, 374761393) + Math.imul(b, 668265263)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
 export function zapperOn(frame: number, tx: number): boolean {
   return ((frame + tx * 13) % 180) < 90;
-}
-
-function skyRow(base: string, ty: number): string {
-  // Slightly darker towards the top for a soft gradient.
-  const f = 1 - Math.max(0, 6 - ty) * 0.04;
-  const n = parseInt(base.slice(1), 16);
-  const r = Math.round(((n >> 16) & 255) * f), gg = Math.round(((n >> 8) & 255) * f), b = Math.round((n & 255) * f);
-  return `rgb(${r},${gg},${b})`;
-}
-
-function hash(tx: number, ty: number): number {
-  let h = (tx * 374761393 + ty * 668265263) | 0;
-  h = (h ^ (h >>> 13)) * 1274126177;
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-
-function paintTile(g: CanvasRenderingContext2D, ch: string, x: number, y: number, tx: number, ty: number, lv: Level): void {
-  const th = lv.theme;
-  const above = lv.tile(tx, ty - 1);
-  const exposed = !tileDef(above).solid;
-  const px = (c: string, dx: number, dy: number, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x + dx, y + dy, w, h); };
-  switch (ch) {
-    case '#': {
-      px(th.dirt, 0, 0, 16, 16);
-      for (let i = 0; i < 4; i++) px('rgba(0,0,0,0.18)', Math.floor(hash(tx, ty + i) * 15), Math.floor(hash(tx + i, ty) * 15), 2, 1);
-      if (exposed) {
-        px('#eef4ff', 0, 0, 16, 5);
-        px('#cfe0ff', 0, 4, 16, 1);
-        for (let i = 0; i < 16; i += 3) if (hash(tx * 3 + i, ty) > 0.5) px('#eef4ff', i, 5, 2, 2);
-      }
-      break;
-    }
-    case '=': {
-      const base = ty >= 14 ? th.deep : th.stone;
-      px(base, 0, 0, 16, 16);
-      px('rgba(0,0,0,0.22)', 0, 7, 16, 1);
-      px('rgba(0,0,0,0.22)', 0, 15, 16, 1);
-      px('rgba(0,0,0,0.22)', (ty % 2) ? 4 : 11, 0, 1, 7);
-      px('rgba(0,0,0,0.22)', (ty % 2) ? 11 : 4, 8, 1, 7);
-      px('rgba(255,255,255,0.12)', 0, 0, 16, 1);
-      if (exposed && ty < 14 && lv.id !== '3') px('#eef4ff', 0, 0, 16, 3);
-      break;
-    }
-    case '~':
-      px('#9fe3ff', 0, 0, 16, 16); px('#d8f6ff', 0, 0, 16, 3); px('#6cc6ee', 0, 12, 16, 4);
-      px('#ffffff', 2 + Math.floor(hash(tx, ty) * 8), 5, 4, 1);
-      break;
-    case 'I':
-      px('#5fc3f0', 0, 0, 16, 16); px('#9fe3ff', 1, 1, 14, 14); px('#5fc3f0', 3, 3, 10, 10);
-      px('#ffffff', 2, 2, 5, 1); px('#ffffff', 2, 2, 1, 4);
-      break;
-    case 'C':
-      for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j += 4) px(((i + j) >> 2) % 2 ? '#f4f8ff' : '#e2445a', i, j, 1, 4);
-      px('#5a1a26', 6, 2, 1, 4); px('#5a1a26', 7, 5, 1, 3); px('#5a1a26', 8, 8, 1, 4); px('#5a1a26', 9, 11, 1, 3);
-      break;
-    case 'D':
-      px('#9a9a9a', 0, 0, 16, 16); px('#6e6e85', 1, 1, 14, 14);
-      px('#f4f8ff', 3, 5, 1, 5); px('#f4f8ff', 4, 9, 1, 1); px('#f4f8ff', 5, 5, 1, 5); // v
-      px('#f4f8ff', 8, 5, 4, 1); px('#f4f8ff', 11, 6, 1, 4); // 7
-      break;
-    case '!':
-      px('#7a2a00', 0, 0, 16, 16);
-      for (let i = 0; i < 16; i += 4) { px('#ff6a00', i, 4 + ((i >> 2) % 2) * 3, 3, 12); px('#ffd447', i + 1, 8 + ((i >> 2) % 2) * 2, 1, 6); }
-      break;
-    case 'Y':
-      px('#3a2a10', 0, 0, 16, 16);
-      for (let i = 1; i < 16; i += 4) px('#ffb000', i, 0, 2, 16);
-      px('#b07800', 0, 7, 16, 2);
-      break;
-    case 'R':
-      px('#8a5a35', 0, 0, 16, 16); px('#5a3620', 0, 0, 1, 16); px('#5a3620', 7, 0, 1, 16); px('#5a3620', 15, 0, 1, 16);
-      px('#9a9a9a', 3, 3, 2, 2); px('#9a9a9a', 11, 11, 2, 2);
-      break;
-    case '-':
-      px('#b07a48', 0, 1, 16, 4); px('#5a3620', 0, 5, 16, 1); px('#eef4ff', 0, 0, 16, 2);
-      break;
-    case 'c':
-      px('#d9a066', 0, 1, 16, 5); px('#a0683c', 0, 5, 16, 1);
-      px('#5a3620', 3, 2, 2, 1); px('#5a3620', 9, 3, 2, 1); px('#5a3620', 13, 2, 1, 1);
-      break;
-    case 'L':
-      px('#1b6b38', 3, 0, 2, 16); px('#1b6b38', 11, 0, 2, 16);
-      px('#2fa84f', 3, 3, 10, 2); px('#2fa84f', 3, 11, 10, 2);
-      px('#d8283c', 4 + (ty % 2) * 7, 6, 2, 2); px('#ffd447', 11 - (ty % 2) * 7, 14, 2, 2);
-      break;
-    case '^':
-      for (let i = 0; i < 4; i++) {
-        const bx = i * 4;
-        px('#cfe9ff', bx, 10, 4, 6); px('#cfe9ff', bx + 1, 6, 2, 4); px('#ffffff', bx + 1, 6, 1, 6);
-      }
-      break;
-    case 'T':
-      px('#ff8a1f', 0, 2, 16, 14); px('#d8283c', 7, 2, 2, 14); px('#d8283c', 0, 8, 16, 2);
-      px('#ffd447', 5, 0, 3, 2); px('#ffd447', 9, 0, 3, 2);
-      break;
-    case 'U':
-      g.strokeStyle = 'rgba(0,229,192,0.6)'; g.setLineDash([2, 2]); g.strokeRect(x + 0.5, y + 0.5, 15, 15); g.setLineDash([]);
-      break;
-    case 'W':
-      px('rgba(60,140,255,0.6)', 0, 0, 16, 16);
-      if (!tileDef(above).water) { px('#bfe0ff', 0, 0, 16, 1); px('#bfe0ff', (tx * 5) % 12, 2, 4, 1); }
-      break;
-    case 'w':
-      px('rgba(160,220,255,0.18)', 0, 0, 16, 16);
-      break;
-  }
 }

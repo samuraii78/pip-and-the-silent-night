@@ -3,7 +3,6 @@
 // so the game plays the same maps the design shows. Each level is a 96 x 26 grid
 // of tile characters (see world/tiles.ts for the legend) plus a decor layer.
 /* eslint-disable @typescript-eslint/no-explicit-any */
-export type Decor = [string, number] | null;
 export const W = 96, H = 26;
 const CH = 3;
 export const BASE: any = {
@@ -119,41 +118,45 @@ export const SCENE: any = {
    falls: [[52, 1, 11]], crystals: [[11, 11], [19, 11], [35, 11], [49, 11], [58, 11], [69, 11], [83, 11]], racks: [[74, 8, 4]], mushrooms: [[5, 11], [26, 11], [60, 11]], under: ['#7fe6ff', '#9d7bff'] },
  '3': { far: '#2c1d38', towers: [[3, 4], [18, 3], [35, 4], [56, 3], [92, 5]], hall: [6, 11, 80], windows: [9, 17, 31, 39, 47, 55, 67, 75], banners: [12, 24, 35, 43, 51, 60, 72], torches: [7, 20, 33, 41, 58, 66, 79], chandelier: 88, under: ['#6d6385', '#ff8a1f'] }
 };
-function paintScene(D: Decor[][], g: string[][], lv: string, R: () => number) {
-  const sc = SCENE[lv]; if (!sc) return;
-  const put = (x: number, y: number, c: string, sp?: number) => { if (x >= 0 && x < W && y >= 0 && y < H && !D[y][x]) D[y][x] = [c, sp || 0]; };
-  for (let k = 0; k < 40; k++) { const x = Math.floor(R() * W), y = Math.floor(R() * 5) + (lv === '2' ? 1 : 0); put(x, y, lv === '2' ? '#7fe6ff' : '#f4f8ff', -4); }
-  if (sc.aurora) for (let x = 0; x < W; x++) put(x, 1 + Math.round(Math.sin(x / 7)), 'rgba(80,230,170,0.25)');
-  (sc.fence || []).forEach(f => { for (let i = 0; i < f[2]; i++) put(f[0] + i, f[1], i % 2 ? '#f4f8ff' : '#e2445a', -3); });
-  (sc.lamps || []).forEach(l => { put(l[0], l[1] - 2, '#ffd447', -2); put(l[0], l[1] - 1, '#4a4a5a', -4); put(l[0], l[1], '#4a4a5a', -4); });
-  (sc.houses || []).forEach(h => {
-    const [x, b, w, hh] = h;
-    for (let j = 0; j < 2; j++) for (let i = j; i < w - j; i++) put(x + i, b - hh - j, j ? '#f4f8ff' : '#b8364a');
-    for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) put(x + i, b - j, (j === 1 && (i === 1 || i === w - 2)) ? '#ffd447' : (j === 0 && i === Math.floor(w / 2)) ? '#5a3620' : '#c0784a');
-  });
-  (sc.trees || []).forEach(t => {
-    const [x, b, h] = t; put(x, b, '#5a3620');
-    for (let j = 1; j <= h; j++) { const half = Math.floor((h - j + 1) / 2); for (let i = -half; i <= half; i++) put(x + i, b - j, j === h ? '#d8e6ff' : (i === -half && j % 2 ? '#d8e6ff' : '#1f6b45')); }
-  });
-  (sc.mountains || []).forEach(m => { const [cx, hw, h] = m; for (let j = 0; j < h; j++) { const half = Math.round(hw * (j + 1) / h); for (let i = -half; i <= half; i++) put(cx + i, 11 - h + 1 + j, j === 0 ? '#c9d6f5' : sc.far); } });
-  (sc.stalactites || []).forEach(st => { for (let j = 0; j < st[1]; j++) put(st[0], 1 + j, '#577388', j === st[1] - 1 ? -3 : 0); });
-  (sc.falls || []).forEach(f => { for (let j = f[1]; j <= f[2]; j++) { put(f[0], j, 'rgba(190,240,255,0.45)'); put(f[0] + 1, j, 'rgba(190,240,255,0.3)'); } });
-  (sc.crystals || []).forEach(c => { put(c[0], c[1], '#7fe6ff', -2); put(c[0] + 1, c[1], '#3a8fd0', -3); put(c[0], c[1] - 1, '#bff4ff', -4); });
-  (sc.mushrooms || []).forEach(m => { put(m[0], m[1], '#9d7bff', -3); });
-  (sc.racks || []).forEach(r => { for (let i = 0; i < r[2]; i++) for (let j = 0; j < 4; j++) put(r[0] + i, r[1] + j, (j + i) % 3 === 0 ? '#4ee07a' : '#3a3f52', (j + i) % 3 === 0 ? -4 : 0); });
-  if (sc.hall) for (let x = sc.hall[0]; x < sc.hall[0] + sc.hall[2]; x++) for (let y = 6; y <= sc.hall[1]; y++) put(x, y, '#2f2540');
-  (sc.towers || []).forEach(t => { for (let y = 4 - t[1] + 1; y <= 4; y++) { put(t[0], y, sc.far); put(t[0] + 1, y, sc.far); } put(t[0], 4 - t[1], '#d8283c', -3); });
-  (sc.windows || []).forEach(x => { put(x, 7, '#5fc3f0'); put(x, 8, '#c9a8ff'); });
-  (sc.banners || []).forEach(x => { for (let j = 6; j <= 8; j++) put(x, j, '#a8243a'); });
-  (sc.torches || []).forEach(x => { put(x, 9, '#ff8a1f', -3); });
-  if (sc.chandelier) { put(sc.chandelier, 6, '#ffd447', -2); put(sc.chandelier + 1, 6, '#ffd447', -2); put(sc.chandelier, 5, '#6d6385', -4); }
-  for (let y = 15; y < 24; y++) for (let x = 0; x < W; x++) if (g[y][x] === '.' && g[y - 1][x] === '=' && R() < 0.18) put(x, y, sc.under[R() < 0.6 ? 0 : 1], -3);
+/** A piece of scenery in tile units; drawn by src/art/decor.ts (play depth) or src/art/background.ts (far/mid). */
+export interface SceneObj { kind: string; x: number; y: number; w?: number; h?: number; v?: number }
+export interface Scene { objs: SceneObj[]; stars: [number, number][]; aurora: boolean; far: string }
+// Turns SCENE into explicit objects at the same tile positions the design canvas uses.
+// The random draws (stars, underground decor) follow the same sequence as the canvas.
+function paintScene(g: string[][], lv: string, R: () => number): Scene {
+  const sc = SCENE[lv]; const objs: SceneObj[] = []; const stars: [number, number][] = [];
+  if (!sc) return { objs, stars, aurora: false, far: '#000000' };
+  const add = (kind: string, x: number, y: number, o: Partial<SceneObj> = {}) => objs.push({ kind, x, y, ...o });
+  for (let k = 0; k < 40; k++) { const x = Math.floor(R() * W), y = Math.floor(R() * 5) + (lv === '2' ? 1 : 0); stars.push([x, y]); }
+  (sc.mountains || []).forEach(m => add('mountain', m[0], 11, { w: m[1], h: m[2] }));
+  (sc.towers || []).forEach((t, i) => add('tower', t[0], 4, { h: t[1], v: i }));
+  if (sc.hall) add('hall', sc.hall[0], sc.hall[1], { w: sc.hall[2] });
+  (sc.windows || []).forEach(x => add('window', x, 7));
+  (sc.banners || []).forEach(x => add('banner', x, 6));
+  (sc.torches || []).forEach(x => add('torch', x, 9));
+  if (sc.chandelier) add('chandelier', sc.chandelier, 5);
+  (sc.houses || []).forEach((h, i) => add('house', h[0], h[1], { w: h[2], h: h[3], v: i }));
+  (sc.trees || []).forEach(t => add('tree', t[0], t[1], { h: t[2] }));
+  (sc.fence || []).forEach(f => add('fence', f[0], f[1], { w: f[2] }));
+  (sc.lamps || []).forEach(l => add('lamp', l[0], l[1]));
+  (sc.stalactites || []).forEach(st => add('stalactite', st[0], 1, { h: st[1] }));
+  (sc.falls || []).forEach(f => add('fall', f[0], f[1], { h: f[2] - f[1] + 1 }));
+  (sc.racks || []).forEach(r => add('rack', r[0], r[1], { w: r[2], h: 4 }));
+  (sc.crystals || []).forEach(c => add('crystal', c[0], c[1]));
+  (sc.mushrooms || []).forEach(m => add('mushroom', m[0], m[1]));
+  const taken = new Set<string>();
+  for (let y = 15; y < 24; y++) for (let x = 0; x < W; x++) if (g[y][x] === '.' && g[y - 1][x] === '=' && R() < 0.18) {
+    const v = R() < 0.6 ? 0 : 1;
+    if (taken.has(x + ',' + y)) continue; taken.add(x + ',' + y);
+    add('under', x, y, { v });
+  }
+  return { objs, stars, aurora: !!sc.aurora, far: sc.far };
 }
 
 export interface GeneratedLevel {
   id: string;
   grid: string[][];
-  decor: Decor[][];
+  scene: Scene;
   theme: { sky: string; under: string; dirt: string; stone: string; deep: string };
 }
 
@@ -168,8 +171,6 @@ export function generateLevel(lv: string, variant = 0): GeneratedLevel {
       for (let j = o[2]; j < o[2] + o[4]; j++) for (let i = o[1]; i < o[1] + o[3]; i++) if (g[j][i] === '.') g[j][i] = 'W';
     } else fill(g, o);
   });
-  const D: Decor[][] = [];
-  for (let y = 0; y < H; y++) D.push(new Array(W).fill(null));
-  paintScene(D, g, lv, rng(99 + lv.charCodeAt(0)));
-  return { id: lv, grid: g, decor: D, theme: THEME[lv] || THEME['1'] };
+  const scene = paintScene(g, lv, rng(99 + lv.charCodeAt(0)));
+  return { id: lv, grid: g, scene, theme: THEME[lv] || THEME['1'] };
 }
