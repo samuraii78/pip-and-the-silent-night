@@ -302,7 +302,17 @@ export class Player extends Entity {
   /** The entity E would interact with right now (NPC, store, sign, chest, terminal...). */
   useTarget(game: Game): Entity | undefined {
     const reach = { x: this.x - 6, y: this.y - 4, w: this.w + 12, h: this.h + 8 };
-    return game.entities.find(e => !e.dead && e.onUse && e.useLabel !== '' && e.overlaps(reach));
+    // The nearest usable thing wins (a crate beside a terminal, an NPC beside a sign).
+    let best: Entity | undefined, bestD = Infinity;
+    for (const e of game.entities) {
+      if (e.dead || !e.onUse || e.useLabel === '' || !e.overlaps(reach)) continue;
+      let d = Math.abs(e.cx - this.cx) + Math.abs(e.cy - this.cy) * 0.5;
+      // A crate Pip is touching side-on wins (pulling it is the only thing E can mean there).
+      const touching = Math.abs(e.bottom - this.bottom) < 2 && (Math.abs(e.x - (this.x + this.w)) < 2 || Math.abs(this.x - (e.x + e.w)) < 2);
+      if ((e as { kind?: string }).kind === 'crate' && touching) d -= 1000;
+      if (d < bestD) { bestD = d; best = e; }
+    }
+    return best;
   }
 
   private groundIsOneWay(game: Game): boolean {

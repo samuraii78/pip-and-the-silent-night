@@ -369,7 +369,7 @@ export const SCRIPT: Line[] = [
  { "id": "L2-MO-02", "who": "Pip", "text": "Every module on v11. Frostwhisker will be furious. And secretly delighted.", "when": "All modules updated", "tag": "Agency" },
  { "id": "L2-TM-01", "who": "Pip", "text": "Pump Station 3. Last login: 2011. The password is on a sticky note. It says 'password'.", "when": "Open the Flooded Vault terminal", "tag": "Agency" },
  { "id": "L2-TM-02", "who": "Pip", "text": "Drained! Somewhere, a very cold fish is filing a complaint.", "when": "Flooded Vault solved", "tag": "Story" },
- { "id": "L2-DS-01", "who": "Frostwhisker", "text": "Kids these days and their version numbers. v1 goes at the bottom, then v2. You can count, can't you?", "when": "Use the Dependency Stack station", "tag": "Hint" },
+ { "id": "L2-DS-01", "who": "Frostwhisker", "text": "Kids these days and their version numbers. Walk into a crate to push it onto the dashed outline: v1 first, then v2, v3, v4. Stuck one? Stand next to it and press E to pull. You can count, can't you?", "when": "Use the Dependency Stack station", "tag": "Hint" },
  { "id": "L2-DS-02", "who": "Pip", "text": "Stairs! Built on solid dependencies. For once.", "when": "Dependency Stack solved", "tag": "Agency" },
  { "id": "L2-SF-01", "who": "Pip", "text": "An abandoned server farm, still blinking after all these years. Respect.", "when": "Open the server farm terminal", "tag": "Agency" },
  { "id": "L2-SF-02", "who": "Ticket Tess", "text": "The racks just went green! I'm closing tickets I didn't even know we had. You're a hero, Pip!", "when": "Server farm patched", "tag": "Agency" },

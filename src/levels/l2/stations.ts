@@ -153,6 +153,10 @@ export class Crate extends Entity {
   dx = 0;
   slotted = false;
   home: { x: number; y: number };
+  /** E next to a crate pulls it one tile towards Pip (so a jammed crate can always be freed). */
+  useLabel = 'Pull';
+  /** Remaining pull distance in units (signed), spread over a few frames. */
+  private pullLeft = 0;
   constructor(x: number, y: number, readonly version: number, readonly station: StackStation) {
     super(x, y); this.w = 16; this.h = 16; this.layer = 1;
     this.home = { x, y };
@@ -184,12 +188,39 @@ export class Crate extends Entity {
     return moved;
   }
 
+  /** Pull: only when Pip stands beside it on the same floor and has a free tile behind him. */
+  onUse(game: Game): void {
+    const p = game.player;
+    if (this.slotted || this.station.solved || this.pullLeft !== 0) return;
+    if (Math.abs(p.bottom - this.bottom) > 2) { game.toast('Stand beside a crate (on the same floor) to pull it.', 90); return; }
+    const dir = p.cx < this.cx ? -1 : 1;
+    const back = dir < 0 ? p.x - TILE : p.x + p.w;
+    const tx = Math.floor((dir < 0 ? back : back + TILE - 0.01) / TILE);
+    const ty0 = Math.floor(p.y / TILE), ty1 = Math.floor((p.bottom - 0.01) / TILE);
+    let free = true;
+    for (let ty = ty0; ty <= ty1; ty++) if (game.level.isSolidTile(tx, ty)) free = false;
+    for (const c of this.station.crates) if (c !== this && !c.slotted && !c.dead && Math.abs(c.bottom - this.bottom) < 2 && c.x < back + TILE && c.x + c.w > back) free = false;
+    if (!free) { game.toast('No room behind you to pull it.', 90); return; }
+    this.pullLeft = dir * TILE;
+    game.sfx('blip');
+  }
+
   update(game: Game): void {
     this.t++;
     this.dx = 0;
+    this.useLabel = this.slotted || this.station.solved ? '' : 'Pull';
     if (this.slotted || this.station.solved) return;
     fall(this, game);
     const p = game.player;
+    if (this.pullLeft !== 0) {
+      // Pip walks backwards and the crate follows him.
+      const step = Math.sign(this.pullLeft) * Math.min(Math.abs(this.pullLeft), 2);
+      this.pullLeft -= step;
+      p.x += step; p.vx = 0;
+      this.x = step < 0 ? Math.max(this.x + step, p.x + p.w) : Math.min(this.x + step, p.x - this.w);
+      if (this.pullLeft === 0) this.station.offer(game, this);
+      return;
+    }
     // Pushed when Pip walks into its side.
     if (p.bottom > this.y + 3 && p.y < this.bottom - 1 && p.x < this.x + this.w && p.x + p.w > this.x) {
       if (p.cx < this.cx) {
