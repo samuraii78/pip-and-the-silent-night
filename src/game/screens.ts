@@ -9,6 +9,13 @@ import { fetchScores, fetchTimes, submitRun, queueRun, flushQueue, pendingCount,
 import { rankedSubmission, raceBest, endRankedRun, fullCategory } from '../api/run';
 import { line } from './script';
 import { bonusButtons, bonusMenu } from './bonus';
+import { BONUS_ROUNDS } from './catalog';
+
+/** The level's five challenges, each with the bonus round it unlocks (shown at the start and on pause). */
+function challengeList(levelId: string): string {
+  const names = CHALLENGE_NAMES[levelId] || [];
+  return `<ul class="challenges intro">${names.map((n, i) => `<li>☆ ${escapeHtml(n)} <em>→ unlocks ${escapeHtml(BONUS_ROUNDS[i]?.name ?? 'a bonus round')}</em></li>`).join('')}</ul>`;
+}
 
 const CHALLENGE_NAMES: Record<string, string[]> = {
   '1': ['Find all 7 gifts', 'Solve both puzzles', 'Squash every Glitch Bug', 'Close both tickets inside SLA', 'Finish without being hit'],
@@ -92,6 +99,9 @@ export class Screens {
   levelIntro(info: LevelInfo, done: () => void): void {
     this.open(`<div class="kicker">Level ${info.id} · ${escapeHtml(info.subtitle)}</div><h1>${escapeHtml(info.name)}</h1>
       <p class="lede">Find at least ${info.giftsNeeded} gifts, beat the boss, then head for the exit.</p>
+      <h2>Five challenges</h2>
+      ${challengeList(info.id)}
+      <p class="note">Each challenge you complete unlocks its bonus round on the level-clear screen. Bonus rounds pay pixie dust for the stores. Press Esc any time to see this list again.</p>
       <div class="buttons"><button data-act="confirm" class="primary">Go! ▶</button></div>`, () => { this.close(); done(); });
   }
 
@@ -118,7 +128,8 @@ export class Screens {
 
   pause(resume: () => void): void {
     this.resumePause = resume;
-    this.open(`<h1>Paused</h1><p class="lede">Esc to resume.</p><div class="buttons"><button data-act="confirm" class="primary">Resume</button><button data-act="title">Quit to title</button></div>`, () => this.closePause());
+    const id = this.game.state.levelId;
+    this.open(`<h1>Paused</h1><p class="lede">Esc to resume.</p>${id && CHALLENGE_NAMES[id] ? `<h2>This level's challenges</h2>${challengeList(id)}` : ''}<div class="buttons"><button data-act="confirm" class="primary">Resume</button><button data-act="title">Quit to title</button></div>`, () => this.closePause());
   }
 
   closePause(): void { this.close(); const r = this.resumePause; this.resumePause = null; r?.(); }

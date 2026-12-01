@@ -53,6 +53,7 @@ button:focus-visible { outline: 0.15em solid #fff; }
 .challenges li { color: var(--muted); }
 .challenges li.done { color: var(--gold); }
 .challenges em { color: #ff9cf0; font-style: normal; font-size: 0.85em; }
+.challenges.intro li { color: #f4f8ff; }
 .initials { display: flex; gap: 0.3em; font-size: 2em; }
 .initials span { border-bottom: 0.1em solid #2c3566; width: 1em; text-align: center; }
 .initials span.cur { border-color: var(--gold); color: var(--gold); }
