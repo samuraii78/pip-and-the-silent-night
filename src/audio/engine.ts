@@ -119,6 +119,11 @@ export class AudioEngine {
   sfxDropped = 0;
 
   get ctx(): AudioContext | null { return (this.g?.ctx as AudioContext) || null; }
+  /** The effects bus (for hand-built sounds like the Carol Lock bells), or null before unlock or when muted. */
+  sfxBus(): { ctx: AudioContext; out: AudioNode } | null {
+    const g = this.ready();
+    return g && !this.muted ? { ctx: g.ctx as AudioContext, out: g.sfxIn } : null;
+  }
   get currentSong(): string | null { return this.pending && !this.song ? this.pending.id : this.songId; }
 
   /** Create (or resume) the AudioContext. Call from a user gesture. */
