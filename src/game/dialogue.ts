@@ -7,7 +7,7 @@ export interface Say { who: string; text: string }
 const PORTRAIT: Record<string, string> = {
   Pip: 'pip', Santa: 'santa', 'Baron Humbug': 'baron', 'Ticket Tess': 'tess', 'Mrs. Claus': 'mrsclaus', Comet: 'comet',
   'Ginger Snapp': 'ginger', 'Queen Regression': 'queen', Frostwhisker: 'hermit', Percival: 'penguin',
-  'Deprecated Phantom': 'ghost', 'Grump Yeti': 'yeti', Dasher: 'dasher', 'Phishing Elf': 'phish', Narrator: 'dust', Sign: 'sign'
+  'Deprecated Phantom': 'ghost', 'Grump Yeti': 'yeti', Dasher: 'dasher', 'Phishing Elf': 'phish', Narrator: 'dust', Sign: 'sign', 'Snow Owl': 'owl'
 };
 
 export class Dialogue {
