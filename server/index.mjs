@@ -1,70 +1,63 @@
-// Leaderboard API for local development: high scores and best times in a JSON file.
-// Run with `npm run dev` (together with the game) or `npm run dev:api` on its own.
-// The Online Leaderboard milestone hardens this for production (validation,
-// rate limits, run verification, hosting).
-import http from 'node:http';
+// Leaderboard API entry point. `npm run dev` starts it next to the game with
+// zero setup (SQLite or JSON file in server/data, a dev signing secret kept in
+// server/data/.dev-secret). In production set the env vars documented in
+// docs/LEADERBOARD.md and run `npm run start:api`.
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { createApp } from './app.mjs';
+import { openStore } from './store.mjs';
+import { DEFAULT_LIMITS } from './validate.mjs';
 
-const PORT = Number(process.env.API_PORT || process.env.PORT || 8420);
-const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'data');
-const FILE = path.join(DIR, 'scores.json');
+export { createApp } from './app.mjs';
+export { openStore } from './store.mjs';
+export { checkSubmission, checkShape } from './validate.mjs';
+export { signToken, verifyToken } from './token.mjs';
 
-function load() {
-  try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { return []; }
-}
-function save(list) {
-  fs.mkdirSync(DIR, { recursive: true });
-  fs.writeFileSync(FILE, JSON.stringify(list, null, 2));
-}
+const HERE = path.dirname(fileURLToPath(import.meta.url));
 
-/** Basic sanity checks so obviously fake entries are rejected. */
-export function validate(e) {
-  if (!e || typeof e !== 'object') return 'bad body';
-  if (typeof e.initials !== 'string' || !/^[A-Z]{3}$/.test(e.initials)) return 'initials must be 3 letters A-Z';
-  if (!Number.isInteger(e.score) || e.score < 0 || e.score > 200000) return 'score out of range';
-  if (!Number.isInteger(e.totalMs) || e.totalMs < 60000 || e.totalMs > 6 * 3600000) return 'time out of range';
-  if (!['any', 'full'].includes(e.category)) return 'bad category';
-  if (!e.splits || typeof e.splits !== 'object') return 'missing splits';
-  const sum = Object.values(e.splits).reduce((a, b) => a + (Number(b) || 0), 0);
-  if (Math.abs(sum - e.totalMs) > 2000) return 'splits do not add up';
-  return null;
+function devSecret(dataDir) {
+  const file = path.join(dataDir, '.dev-secret');
+  try { return fs.readFileSync(file, 'utf8').trim(); } catch { /* make one */ }
+  const s = crypto.randomBytes(32).toString('hex');
+  fs.mkdirSync(dataDir, { recursive: true });
+  fs.writeFileSync(file, s, { mode: 0o600 });
+  return s;
 }
 
-function send(res, code, body) {
-  res.writeHead(code, { 'content-type': 'application/json' });
-  res.end(JSON.stringify(body));
-}
-
-const server = http.createServer((req, res) => {
-  const url = new URL(req.url || '/', 'http://localhost');
-  if (req.method === 'GET' && url.pathname === '/api/scores') {
-    return send(res, 200, load().sort((a, b) => b.score - a.score).slice(0, 50));
+export async function startFromEnv(env = process.env) {
+  const prod = env.NODE_ENV === 'production';
+  const dataDir = path.resolve(env.DATA_DIR || path.join(HERE, 'data'));
+  let secret = env.TOKEN_SECRET || '';
+  if (!secret) {
+    if (prod) throw new Error('TOKEN_SECRET must be set in production (32+ random bytes, e.g. `openssl rand -hex 32`).');
+    secret = devSecret(dataDir);
   }
-  if (req.method === 'GET' && url.pathname === '/api/times') {
-    return send(res, 200, load().sort((a, b) => a.totalMs - b.totalMs).slice(0, 50));
-  }
-  if (req.method === 'POST' && url.pathname === '/api/scores') {
-    let body = '';
-    req.on('data', c => { body += c; if (body.length > 10000) req.destroy(); });
-    req.on('end', () => {
-      let e;
-      try { e = JSON.parse(body); } catch { return send(res, 400, { error: 'invalid json' }); }
-      const err = validate(e);
-      if (err) return send(res, 400, { error: err });
-      const entry = { initials: e.initials, score: e.score, totalMs: e.totalMs, splits: e.splits, category: e.category, at: new Date().toISOString() };
-      const list = load();
-      list.push(entry);
-      save(list);
-      send(res, 201, entry);
-    });
-    return;
-  }
-  send(res, 404, { error: 'not found' });
-});
+  if (prod && secret.length < 32) throw new Error('TOKEN_SECRET is too short; use at least 32 characters.');
+  const store = await openStore({ kind: env.STORE || 'auto', dataDir });
+  const num = (v, d) => (v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
+  const server = createApp({
+    store,
+    secret,
+    allowedOrigins: (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean),
+    trustProxy: env.TRUST_PROXY === '1' || env.TRUST_PROXY === 'true',
+    adminToken: env.ADMIN_TOKEN || '',
+    limits: {
+      idleAllowanceMs: num(env.RUN_IDLE_ALLOWANCE_MS, DEFAULT_LIMITS.idleAllowanceMs),
+      tokenMaxAgeMs: num(env.TOKEN_MAX_AGE_MS, DEFAULT_LIMITS.tokenMaxAgeMs)
+    }
+  });
+  const port = Number(env.API_PORT || env.PORT || 8420);
+  const host = env.HOST || undefined; // all interfaces (IPv4 + IPv6), like before
+  await new Promise(r => server.listen(port, host, r));
+  console.log(`Leaderboard API on http://${host || 'localhost'}:${port} (${store.kind} store in ${dataDir})`);
+  const stop = () => server.close(() => store.close().then(() => process.exit(0)));
+  process.on('SIGTERM', stop);
+  process.on('SIGINT', stop);
+  return server;
+}
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  server.listen(PORT, () => console.log(`Leaderboard API on http://localhost:${PORT}`));
+  startFromEnv().catch(err => { console.error(err.message || err); process.exit(1); });
 }
-export default server;

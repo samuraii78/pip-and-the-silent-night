@@ -10,6 +10,7 @@ import { Hud } from './hud';
 import { Dialogue, type Say } from './dialogue';
 import { Screens } from './screens';
 import { line } from './script';
+import { onRunStart } from '../api/run';
 
 export const VIEW_W = 320;
 export const VIEW_H = 192;
@@ -75,6 +76,7 @@ export class Game {
   startRun(levelId = '1', fullRun = true): void {
     this.state = new RunState();
     this.state.fullRun = fullRun && levelId === '1';
+    onRunStart(this.state); // leaderboard: ranked runs fetch a run token and the best splits
     for (const t of LEVELS[levelId].startTools) this.state.tools.add(t);
     this.loadLevel(levelId);
   }

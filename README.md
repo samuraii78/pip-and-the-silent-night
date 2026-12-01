@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5420. `npm run dev` starts both the game (Vite, port 5420) and the leaderboard API (port 8420, proxied at `/api`). Scores are stored in `server/data/scores.json`.
+Open http://localhost:5420. `npm run dev` starts both the game (Vite, port 5420) and the leaderboard API (port 8420, proxied at `/api`). Scores are stored in `server/data/leaderboard.db` (SQLite; a JSON file if `better-sqlite3` can't be installed). Hosting the shared board: see `docs/LEADERBOARD.md`.
 
 ### Testing shortcuts
 
@@ -35,6 +35,8 @@ Stores: stand at the stall and press **E**. **Up / Down** choose · **E** or Ent
 
 Humbug Keep firewalls: stand next to one with the Security Pass and press E. The Carol Lock bell keypad also takes 1–5 (or ←/→ and Enter, or the mouse); Esc leaves it.
 
+Nice List: ← → switch board (high scores / best times, Any% / 100%) · ↑ ↓ pick a run to see its splits · R retry runs saved while offline · Enter or Esc back. Initials: type letters (or ↑ ↓ ← →), Backspace, Enter to send.
+
 ## Scripts
 
 | Command | |
@@ -54,9 +56,9 @@ src/
   levels/     level1.ts, level2.ts, level3.ts: per-level overrides, puzzles, traps, bosses
   game/       game.ts (loop, scenes, damage, respawn), state.ts, hud.ts, dialogue.ts, screens.ts, script.ts, terminal.ts
   api/        leaderboard client
-server/       leaderboard API (dev)
+server/       leaderboard API (SQLite store, run tokens, validation, rate limits)
 tests/        vitest
-docs/         MILESTONES.md
+docs/         MILESTONES.md, LEADERBOARD.md (threat model, hosting)
 ```
 
 See `docs/MILESTONES.md` for what each development session owns.
