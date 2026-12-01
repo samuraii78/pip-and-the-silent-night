@@ -14,7 +14,9 @@ export const ARENA = { gateX: 79, gateTop: 8, floorY: 12, left: 80, right: 95, w
 
 const STUN_WALL = 120;      // 2 s
 const STUN_TRAP = 270;      // 4.5 s: "a long stun"
-const CHARGE_MAX = 3.3;
+/** Charge top speed: just under Pip's 1.8, so a well-timed dodge always works. */
+const CHARGE_MAX = 1.7;
+const WINDUP = 48;
 /** Cocoa hits per stun before she shakes it off (so a plain fight takes three slams). */
 const HITS_PER_STUN = 2;
 
@@ -106,25 +108,25 @@ export class GrumpYeti extends Boss {
 
     const p = game.player;
     const dir = p.cx < this.cx ? -1 : 1;
-    const fric = thawed ? 0.35 : 0.045;
+    const fric = thawed ? 0.25 : 0.03;
 
     switch (this.mode) {
       case 'idle':
         this.face = dir;
         this.vx = approach(this.vx, 0, fric);
-        if (this.modeT > (this.hp <= 3 ? 25 : 45) && Math.abs(this.vx) < 0.3) this.setMode('windup');
+        if (this.modeT > (this.hp <= 3 ? 45 : 70) && Math.abs(this.vx) < 0.3) this.setMode('windup');
         break;
       case 'windup':
         this.face = dir;
         this.vx = approach(this.vx, 0, fric);
         if (this.modeT % 6 === 0) game.burst(this.cx - this.face * 10, this.bottom, '#d8f6ff', 2, 1);
-        if (this.modeT > 32) { this.setMode('charge'); game.sfx('boss'); }
+        if (this.modeT > WINDUP) { this.setMode('charge'); game.sfx('boss'); }
         break;
       case 'charge': {
-        this.vx = approach(this.vx, this.face * CHARGE_MAX, 0.22);
+        this.vx = approach(this.vx, this.face * CHARGE_MAX, 0.1);
         // Stop charging once she has run past Pip.
         const past = (p.cx - this.cx) * this.face < -30;
-        if (past || this.modeT > 150) this.setMode('skid');
+        if (past || this.modeT > 200) this.setMode('skid');
         break;
       }
       case 'skid':
@@ -146,12 +148,12 @@ export class GrumpYeti extends Boss {
 
     const speed = Math.abs(this.vx);
     const r = this.physics(game);
-    if (r.hitWallX && (this.mode === 'charge' || this.mode === 'skid') && speed > 1.1) this.slam(game);
+    if (r.hitWallX && (this.mode === 'charge' || this.mode === 'skid') && speed > 0.9) this.slam(game);
     else if (r.hitWallX) this.vx = 0;
 
     // Phase 2: roof icicles keep coming.
     if (this.hp <= 3 && this.mode !== 'roar') {
-      if (++this.icicleTimer > 400) { this.icicleTimer = 0; this.dropIcicles(game, 3, false); }
+      if (++this.icicleTimer > 480) { this.icicleTimer = 0; this.dropIcicles(game, 3, false); }
     }
   }
 
@@ -181,7 +183,7 @@ export class GrumpYeti extends Boss {
     const xs: number[] = [Math.max(lo, Math.min(hi, game.player.cx))];
     for (let i = 1; i < n; i++) xs.push(lo + Math.random() * (hi - lo));
     if (wide) xs.push(lo + ((hi - lo) * 1) / 4, lo + ((hi - lo) * 3) / 4);
-    xs.forEach((x, i) => game.spawn(new RoofIcicle(x - 4, TILE, 45 + i * 12)));
+    xs.forEach((x, i) => game.spawn(new RoofIcicle(x - 4, TILE, 60 + i * 14)));
   }
 
   damage(game: Game, src: DamageSource, amount: number): boolean {
@@ -253,6 +255,12 @@ export class GrumpYeti extends Boss {
       ctx.font = '8px monospace';
       ctx.fillText('z', Math.round(this.x + this.w + 2 + zt * 3), Math.round(this.y - 2 - zt * 4));
     }
+    if (this.mode === 'windup' && (this.modeT >> 3) % 2 === 0) {
+      // Readable tell: a "!" over her head before every charge.
+      ctx.fillStyle = '#ffd447';
+      const ex = Math.round(this.cx) - 1, ey = Math.round(this.y) - 26;
+      ctx.fillRect(ex, ey, 3, 7); ctx.fillRect(ex, ey + 9, 3, 3);
+    }
     if (this.stunned) {
       for (let i = 0; i < 3; i++) {
         const a = game.frame / 8 + (i * Math.PI * 2) / 3;
@@ -281,7 +289,7 @@ export class RoofIcicle extends Entity {
     this.t++;
     if (this.t < this.warn) return;
     this.hostile = true;
-    this.vy = Math.min(7, this.vy + 0.35);
+    this.vy = Math.min(5, this.vy + 0.3);
     this.y += this.vy;
     if (this.big) {
       for (const e of game.entities) if (e instanceof GrumpYeti && !e.dead && e.overlaps(this)) {

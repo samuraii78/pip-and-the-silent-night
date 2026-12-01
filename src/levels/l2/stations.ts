@@ -124,7 +124,7 @@ export class VaultStation extends Entity {
 
 // --------------------------------------------------------- Dependency Stack
 
-const PUSH_SPEED = 1.0;
+const PUSH_SPEED = 0.8;
 const WOBBLE_FRAMES = 120;
 const DIGITS: Record<string, string[]> = {
   v: ['101', '101', '101', '010'],
@@ -354,7 +354,7 @@ export class ServerFarmStation extends Entity {
     game.state.addScore(PUZZLE_SCORE);
     game.sfx('win');
     // A hidden panel slides open: a chest appears beside the terminal.
-    const chest = createEntity('Q', (this.tx - 1) * TILE, this.ty * TILE, game.level);
+    const chest = createEntity('Q', (this.tx - 2) * TILE, this.ty * TILE, game.level);
     if (chest) { game.spawn(chest); game.burst(chest.cx, chest.cy, '#ffd447', 16); }
     game.say([line('L2-SF-02')], () => game.toast('+30 dust, and a panel slid open: a chest!', 150));
   }
