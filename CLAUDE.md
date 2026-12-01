@@ -1,4 +1,4 @@
-# Working on Pip and the Silent Night
+# Working on The Night Before Christmas
 
 - TypeScript + Vite, plain Canvas 2D at 320×192 internal resolution, integer-scaled. No game engine.
 - Run locally with `npm run dev` (game on :5420, leaderboard API on :8420). Use `?level=N&debug` to test a level.

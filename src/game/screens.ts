@@ -86,7 +86,7 @@ export class Screens {
   title(): void {
     this.game.scene = 'title';
     this.open(`
-      <h1>Pip and the Silent Night</h1>
+      <h1>The Night Before Christmas</h1>
       <p class="lede">Christmas Eve. Baron Humbug has kidnapped Santa, scattered the presents and flooded the Wishlist Portal with bugs. One junior elf from the web team has until midnight to fix all of it. The story begins when you start a run.</p>
       <div class="buttons">
         <button data-act="start" class="primary">Start run ▶</button>
