@@ -146,3 +146,17 @@ describe('level 2 map', () => {
     expect(m[0]).toEqual([[2, 0], [2, 1]]);
   });
 });
+
+describe('Level 2 ways up', () => {
+  // Play-test: the ladder and the wind tunnel ended under solid ice, so the sky route was unreachable.
+  const solid = (ch: string | undefined) => !!ch && !!TILES[ch]?.solid;
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const grid = generateLevel('2', seed).grid;
+    it(`no ladder or wind column is capped by a solid tile (maze ${seed})`, () => {
+      for (let y = 1; y < 14; y++) for (let x = 0; x < W; x++) {
+        const ch = grid[y][x];
+        if ((ch === 'L' || ch === 'w') && grid[y - 1][x] !== ch) expect(solid(grid[y - 1][x]), `${ch} at ${x},${y}`).toBe(false);
+      }
+    });
+  }
+});

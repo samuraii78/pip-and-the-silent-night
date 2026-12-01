@@ -273,6 +273,9 @@ export class StackStation extends Entity {
     this.useLabel = '';
     const lv = game.level;
     const p = game.player;
+    // The outline sits on top of the floor row the crates stood on: fill that row under
+    // it too, so the finished stairs rise from the floor instead of floating over it.
+    for (let x = this.zone.x0; x < this.zone.x1; x++) if (lv.tile(x, this.floorRow) === '.' || !lv.tile(x, this.floorRow)) this.uTiles.push([x, this.floorRow]);
     for (const [x, y] of this.uTiles) {
       lv.setTile(x, y, '=');
       // Never trap Pip inside a new stair block.
