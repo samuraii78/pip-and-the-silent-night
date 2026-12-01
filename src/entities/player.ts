@@ -232,6 +232,8 @@ export class Player extends Entity {
       this.vy = Math.max(-F.LIFT_MAX_RISE, this.vy - F.LIFT_ACCEL);
       this.jumpCutArmed = false;
     }
+    // The top of the level is a soft ceiling: lifts and springs can't carry Pip off-screen.
+    if (this.y < 2 && this.vy < 0) { this.y = Math.max(this.y, 0); this.vy = Math.max(this.vy, -0.5); }
   }
 
   /** Start a jump (ground, double, ladder) or a held-stomp bounce. */
