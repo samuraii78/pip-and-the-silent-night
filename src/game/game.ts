@@ -318,12 +318,12 @@ export function evaluateChallenges(g: Game): boolean[] {
   const s = g.state.level;
   const id = g.state.levelId;
   const allGifts = s.gifts >= s.giftsTotal && s.giftsTotal > 0;
-  const puzzles = s.puzzlesSolved.size >= 2;
+  const puzzles = id === '2' ? s.puzzlesSolved.has('vault') && s.puzzlesSolved.has('stack') : s.puzzlesSolved.size >= 2;
   const tickets = s.ticketsTotal > 0 && s.ticketsClosed >= s.ticketsTotal;
   let third = false;
   let fifth = !s.hit;
   if (id === '1') third = s.bugsTotal > 0 && s.bugs >= s.bugsTotal;
-  if (id === '2') { third = s.puzzlesSolved.has('modules'); fifth = s.bossDefeated && !s.hit; }
+  if (id === '2') { third = s.puzzlesSolved.has('modules'); fifth = s.bossDefeated && s.puzzlesSolved.has('yeti-flawless'); }
   if (id === '3') { third = s.puzzlesSolved.has('phishing'); fifth = s.bossDefeated && s.bossTimeMs > 0 && s.bossTimeMs < 60000; }
 
   // Level 3: puzzlesSolved also holds the phishing-elf entries, so name the two puzzles.

@@ -179,7 +179,7 @@ export class Player extends Entity {
           for (let ty = Math.floor(box.y / TILE); ty <= Math.floor((box.y + box.h - 1) / TILE); ty++)
             for (let tx = Math.floor(box.x / TILE); tx <= Math.floor((box.x + box.w - 1) / TILE); tx++) {
               const ch = lv.tile(tx, ty);
-              if (ch === 'C' || (ch === 'D' && st.has('wrench'))) {
+              if (ch === 'C' || (ch === 'D' && st.has('wrench') && lv.id !== '2')) { // level 2: modules take a 3 s hold-E update (src/levels/l2/modules.ts)
                 lv.setTile(tx, ty, '.');
                 game.sfx('break');
                 game.burst(tx * TILE + 8, ty * TILE + 8, ch === 'C' ? '#e2445a' : '#9a9a9a', 10);
