@@ -86,7 +86,7 @@ export function pip(p: PipPose = {}): Art {
   const a = new Art(PIP_W, PIP_H);
   const by = p.by ?? 0, lean = p.lean ?? 0;
   const feet = p.feet ?? [[-1, 0], [1, 0]];
-  const hands = p.hands ?? [[-4, 7], [3, 7]];
+  const hands = p.hands ?? [[-2, 8], [2, 9]];
   const hipY = G - 8 + by;
   const bodyTop = G - 17 + by;
   const headCx = X + 1 + lean, headCy = G - 22 + by;
@@ -108,10 +108,27 @@ export function pip(p: PipPose = {}): Art {
     a.ellipse(fx + dir * 1, fy, 3.2, 2.2, front ? ELF : ['#0a2a22', '#0f5a36', '#177a46', '#2fb44e', '#7ee35c'], { shade: 'soft' });
     if (!back) { a.set(fx + 4, fy - 2, GOLD[3]); a.set(fx + 3, fy - 1, ELF[2]); }
   };
+  // Arm: an outlined green sleeve from the shoulder to the wrist, a red cuff, then a
+  // mitten-shaped hand (palm + thumb) continuing along the arm. Outlines keep the
+  // front arm readable against the green tunic.
   const arm = (sx: number, h: [number, number], front: boolean) => {
     const ex = sx + h[0], ey = shoulderY + h[1];
-    a.capsule(sx, shoulderY, ex, ey - 1, 1.8, front ? ELF : ['#0a2a22', '#0f5a36', '#177a46', '#2fb44e', '#7ee35c'], { shade: front ? 'bevel' : 2 });
-    a.ellipse(ex, ey, 2, 2, front ? SKIN : ['#3e1a26', '#9e4c44', '#cf8668', '#eea07c', '#ffcfa4'], { shade: 'soft' });
+    const dx = ex - sx, dy = ey - shoulderY;
+    const len = Math.max(1, Math.hypot(dx, dy));
+    const ux = dx / len, uy = dy / len;
+    const wx = ex - ux * 2.5, wy = ey - uy * 2.5;
+    const sleeve: Ramp = front ? ELF : ['#0a2a22', '#0f5a36', '#177a46', '#2fb44e', '#7ee35c'];
+    const skin: Ramp = front ? SKIN : ['#3e1a26', '#9e4c44', '#cf8668', '#eea07c', '#ffcfa4'];
+    a.capsule(sx, shoulderY, wx, wy, 1.8, sleeve, { shade: front ? 'bevel' : 2, ol: true });
+    a.capsule(wx - ux * 0.6, wy - uy * 0.6, wx + ux * 0.6, wy + uy * 0.6, 1.9, RED, { shade: 'bevel', ol: true });
+    // palm
+    a.ellipse(Math.round(ex), Math.round(ey), 2, 1.8, skin, { shade: 'soft', ol: true });
+    // thumb: on the upper/forward side of the hand
+    const px = -uy, py = ux; // perpendicular
+    const side = py < 0 ? 1 : -1; // pick the perpendicular that points up
+    const tx = Math.round(ex + px * side * 2), ty = Math.round(ey + py * side * 2);
+    a.set(tx, ty, skin[3]);
+    a.set(tx + (ux >= 0 ? 1 : -1), ty, skin[0]);
   };
 
   // back limbs
@@ -230,8 +247,8 @@ export function pipFrames(): Record<string, Art> {
   const f: Record<string, Art> = {};
   // idle: breathing + a blink
   f.pip_idle_0 = pip({});
-  f.pip_idle_1 = pip({ by: 0, hands: [[-4, 8], [3, 8]], hat: [0, 1] });
-  f.pip_idle_2 = pip({ by: 1, hands: [[-4, 8], [3, 8]], hat: [0, 1] });
+  f.pip_idle_1 = pip({ by: 0, hands: [[-2, 9], [2, 10]], hat: [0, 1] });
+  f.pip_idle_2 = pip({ by: 1, hands: [[-2, 9], [2, 10]], hat: [0, 1] });
   f.pip_idle_3 = pip({ blink: true });
   // run: 8 frames, legs cycling, arms opposite, bob on passing frames
   const runFeet: [number, number][][] = [
@@ -249,9 +266,9 @@ export function pipFrames(): Record<string, Art> {
       mouth: 'smile'
     });
   }
-  f.pip_rise = pip({ by: -1, feet: [[-3, -3], [3, -5]], hands: [[-6, 0], [4, -4]], hat: [0, 3], mouth: 'open' });
+  f.pip_rise = pip({ by: -1, feet: [[-3, -3], [3, -5]], hands: [[-7, 3], [8, 1]], hat: [0, 3], mouth: 'open' });
   f.pip_apex = pip({ by: -1, feet: [[-4, -3], [4, -3]], hands: [[-7, 2], [6, 1]], hat: [0, 1], mouth: 'o' });
-  f.pip_fall = pip({ by: -1, feet: [[-3, -1], [4, -2]], hands: [[-7, -3], [6, -4]], hat: [1, -2], mouth: 'o' });
+  f.pip_fall = pip({ by: -1, feet: [[-3, -1], [4, -2]], hands: [[-8, -1], [8, -1]], hat: [1, -2], mouth: 'o' });
   f.pip_land = pip({ by: 3, feet: [[-5, 0], [5, 0]], hands: [[-6, 6], [5, 6]], hat: [1, 3], blink: true });
   f.pip_jump = f.pip_rise;
   // climb: from behind, alternating hands/feet
@@ -267,7 +284,7 @@ export function pipFrames(): Record<string, Art> {
   // throw cocoa
   f.pip_throw_0 = pip({ lean: -1, hands: [[-3, 6], [-5, 1]], mouth: 'grit' });
   f.pip_throw_1 = pip({ lean: 2, hands: [[-5, 6], [7, 2]], mug: true, mouth: 'open', hat: [-1, 0] });
-  f.pip_hurt = pip({ lean: -2, by: 0, hurt: true, mouth: 'ow', hands: [[-7, -2], [5, -3]], feet: [[-3, -1], [3, 0]], hat: [2, -3] });
+  f.pip_hurt = pip({ lean: -2, by: 0, hurt: true, mouth: 'ow', hands: [[-8, 0], [7, 0]], feet: [[-3, -1], [3, 0]], hat: [2, -3] });
   // double-jump sparkle (rendered as separate overlay frames, 4 phases)
   for (let i = 0; i < 4; i++) { const s = new Art(PIP_W, PIP_H); sparkleArt(s, X, G - 1, i); f[`pip_sparkle_${i}`] = s; }
   // skid (turning round on the ground): leaning back, front foot braced

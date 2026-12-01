@@ -6,7 +6,7 @@ import { moveBody, touchesTile, type TileWorld } from '../engine/physics';
 import * as F from '../engine/feel';
 import { TILE, tileDef } from '../world/tiles';
 import { zapperOn } from '../world/level';
-import { drawSprite, sprite, hasHdSprite, SPR, anim } from '../engine/sprites';
+import { drawSprite, sprite, spriteHd, hasHdSprite, SPR, anim } from '../engine/sprites';
 import type { Game } from '../game/game';
 import { updateGadgets } from '../game/gadgets';
 
@@ -478,9 +478,10 @@ export class Player extends Entity {
         ctx.globalAlpha = 1;
       }
     }
-    const img = sprite('hammer');
+    // 2x hammer art (16x28, handle end at art 4,27), drawn at half size so it lands on screen pixels.
+    const img = spriteHd('hammer_held');
     ctx.rotate(ang + Math.PI / 2);
-    ctx.drawImage(img, -2, -img.height);
+    ctx.drawImage(img, -2, -img.height / 2, img.width / 2, img.height / 2);
     ctx.restore();
   }
 }
