@@ -46,14 +46,25 @@ export class GridSource implements TileSource {
 
 /** Paint back walls, decor and tiles for the inclusive tile rectangle into a fresh bitmap. */
 export function paintRegion(src: TileSource, placed: Placed[], tx0: number, ty0: number, tx1: number, ty1: number): Bitmap {
+  const buf = paintBackRegion(src, placed, tx0, ty0, tx1, ty1);
+  paintTilesOver(buf, src);
+  return buf;
+}
+
+/** Back walls and placed decor only: everything that never changes during play. */
+export function paintBackRegion(src: TileSource, placed: Placed[], tx0: number, ty0: number, tx1: number, ty1: number): Bitmap {
   tx0 = Math.max(0, tx0); ty0 = Math.max(0, ty0); tx1 = Math.min(W - 1, tx1); ty1 = Math.min(H - 1, ty1);
   const buf = new Bitmap(tx0 * T, ty0 * T, (tx1 - tx0 + 1) * T, (ty1 - ty0 + 1) * T);
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) paintBack(buf, src, tx, ty);
   for (const p of placed) if (p.x1 > buf.x0 && p.x0 < buf.x1 && p.y1 > buf.y0 && p.y0 < buf.y1) p.paint(buf);
-  // One cell beyond the region too, so overhangs (outlines, snow, icicles, roots) are kept.
+  return buf;
+}
+
+/** Tile art over a back bitmap (one cell beyond it too, so overhangs like outlines, snow, icicles and roots are kept). */
+export function paintTilesOver(buf: Bitmap, src: TileSource): void {
+  const tx0 = buf.x0 / T, ty0 = buf.y0 / T, tx1 = buf.x1 / T - 1, ty1 = buf.y1 / T - 1;
   for (let ty = Math.max(0, ty0 - 1); ty <= Math.min(H - 1, ty1 + 1); ty++)
     for (let tx = Math.max(0, tx0 - 1); tx <= Math.min(W - 1, tx1 + 1); tx++) paintTileArt(buf, src, tx, ty);
-  return buf;
 }
 
 /** Inclusive tile rectangle to repaint after (tx, ty) changed. */

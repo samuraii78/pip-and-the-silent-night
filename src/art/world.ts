@@ -2,12 +2,12 @@
 // terrain, interactive tiles), parallax background, and per-frame effects.
 import { W, H, type Decor } from '../world/levelgen';
 import { TILE } from '../world/tiles';
-import { paintRegion, repaintRect, computeBackKinds, GridSource } from './paint';
+import { paintRegion, paintBackRegion, paintTilesOver, repaintRect, computeBackKinds, GridSource } from './paint';
 import { buildDecor, type DecorOut, type Track } from './decor';
 import { buildBackground } from './background';
 import { buildSprites, drawAnims, drawLights, drawLadderBulbs, toCanvas, type Sprites } from './fx';
 import { T } from './tiles';
-import { hash2 } from './bitmap';
+import { hash2, Bitmap } from './bitmap';
 
 export interface LiveLevel {
   tile(tx: number, ty: number): string;
@@ -38,7 +38,12 @@ export class WorldArt {
 
   private ensure(): void {
     if (this.layer) return;
-    this.layer = toCanvas(this.paintAll());
+    // Keep the back walls + decor: when a tile changes, only tile art is repainted over a copy of them.
+    const buf = paintBackRegion(this.src, this.decor.placed, 0, 0, W - 1, H - 1);
+    this.back = buf.data.slice();
+    this.backW = buf.w;
+    paintTilesOver(buf, this.src);
+    this.layer = toCanvas(buf);
     this.layerCtx = this.layer.getContext('2d')!;
     this.bg = buildBackground(this.id, this.scene || {}).map((l) => ({ f: l.f, canvas: toCanvas(l.bmp) }));
     this.sprites = buildSprites(this.src.pal, this.id);
@@ -48,6 +53,8 @@ export class WorldArt {
   layerCanvas(): HTMLCanvasElement { this.ensure(); return this.layer!; }
 
   private dirty: [number, number, number, number][] = [];
+  private back: Uint32Array | null = null;
+  private backW = 0;
 
   /** A tile changed: queue a repaint of the cells whose look depends on it (flushed once per frame). */
   repaint(tx: number, ty: number): void {
@@ -66,7 +73,14 @@ export class WorldArt {
   }
 
   private paintRect(a: number, b: number, c: number, d: number): void {
-    const buf = paintRegion(this.src, this.decor.placed, a, b, c, d);
+    // Copy the cached back walls + decor for this region (cheap), then repaint just the tile art.
+    a = Math.max(0, a); b = Math.max(0, b); c = Math.min(W - 1, c); d = Math.min(H - 1, d);
+    const buf = new Bitmap(a * T, b * T, (c - a + 1) * T, (d - b + 1) * T);
+    for (let y = 0; y < buf.h; y++) {
+      const o = (buf.y0 + y) * this.backW + buf.x0;
+      buf.data.set(this.back!.subarray(o, o + buf.w), y * buf.w);
+    }
+    paintTilesOver(buf, this.src);
     const img = this.layerCtx!.createImageData(buf.w, buf.h);
     new Uint32Array(img.data.buffer).set(buf.data);
     this.layerCtx!.putImageData(img, buf.x0, buf.y0);

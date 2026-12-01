@@ -68,6 +68,11 @@ export class Game {
   private particles: Particle[] = [];
   private acc = 0;
   private last = 0;
+  /** Positions before the latest fixed step, for render interpolation. */
+  private prevPos = new WeakMap<object, [number, number]>();
+  private prevCam: [number, number] = [0, 0];
+  /** 0..1: how far between the last two fixed steps this render falls. */
+  private alpha = 1;
   private toastTimer = 0;
   /** Callbacks that level modules can register to run each frame (hooks for level-specific logic). */
   readonly levelHooks: ((g: Game) => void)[] = [];
@@ -272,16 +277,48 @@ export class Game {
 
   // ---------------- loop ----------------
 
+  /**
+   * Fixed 60 Hz steps, rendered with interpolation so motion stays smooth whatever the
+   * display rate (60/120/144 Hz) and however much the browser's frame timing wobbles.
+   * Gameplay never sees wall-clock time: only how many fixed steps to run.
+   */
   private loop(t: number): void {
-    const dt = Math.min(100, t - (this.last || t));
+    const STEP = 1000 / 60;
+    let dt = Math.min(100, t - (this.last || t));
     this.last = t;
+    // Snap timing jitter: a frame within 1 ms of one step (or two) counts as exactly that,
+    // so a 60 Hz display never alternates between 0 and 2 steps per frame.
+    for (const n of [1, 2]) if (Math.abs(dt - STEP * n) < 1) dt = STEP * n;
     this.acc += dt;
-    while (this.acc >= 1000 / 60) {
+    while (this.acc >= STEP) {
+      this.snapshot();
       this.update();
-      this.acc -= 1000 / 60;
+      this.acc -= STEP;
     }
+    this.alpha = this.acc / STEP;
     this.render();
     requestAnimationFrame(tt => this.loop(tt));
+  }
+
+  /** Remember where everything is before a fixed step. */
+  private snapshot(): void {
+    this.prevCam = [this.camX, this.camY];
+    if (this.player) this.prevPos.set(this.player, [this.player.x, this.player.y]);
+    for (const e of this.entities) this.prevPos.set(e, [e.x, e.y]);
+  }
+
+  /** Interpolated value between the previous and current step; teleports (respawn, doors) snap. */
+  private lerpPos(prev: number, cur: number): number {
+    return Math.abs(cur - prev) > 24 ? cur : prev + (cur - prev) * this.alpha;
+  }
+
+  /** Runs `draw` with the entity moved to its interpolated position, then puts it back. */
+  private drawAt(e: Entity, draw: () => void): void {
+    const p = this.prevPos.get(e);
+    if (!p || this.alpha >= 1) { draw(); return; }
+    const x = e.x, y = e.y;
+    e.x = this.lerpPos(p[0], x); e.y = this.lerpPos(p[1], y);
+    try { draw(); } finally { e.x = x; e.y = y; }
   }
 
   /** One fixed 60 Hz step. Exposed for tests. */
@@ -411,18 +448,19 @@ export class Game {
     if (this.overlay?.render) { this.overlay.render(ctx, this); return; }
     if (!this.level) return;
     // Camera snaps to screen pixels (half world units), not whole world units; shake never shows outside the level.
-    const cx = Math.round(this.clampCamX(this.camX + this.shakeX) * RENDER_SCALE) / RENDER_SCALE;
-    const cy = Math.round(this.clampCamY(this.camY + this.shakeY) * RENDER_SCALE) / RENDER_SCALE;
+    const camX = this.lerpPos(this.prevCam[0], this.camX), camY = this.lerpPos(this.prevCam[1], this.camY);
+    const cx = Math.round(this.clampCamX(camX + this.shakeX) * RENDER_SCALE) / RENDER_SCALE;
+    const cy = Math.round(this.clampCamY(camY + this.shakeY) * RENDER_SCALE) / RENDER_SCALE;
     this.level.draw(ctx, cx, cy, VIEW_W, VIEW_H, this.frame);
     ctx.save();
     ctx.translate(-cx, -cy);
     const list = [...this.entities].sort((a, b) => a.layer - b.layer);
     for (const e of list) {
       if (e.x + e.w < cx - 32 || e.x > cx + VIEW_W + 32 || e.y > cy + VIEW_H + 32 || e.y + e.h < cy - 48) continue;
-      if (e instanceof Enemy && (e.hitFlash > 0 || e.squash > 0)) this.drawHitEnemy(ctx, e);
-      else e.draw(ctx, this);
+      if (e instanceof Enemy && (e.hitFlash > 0 || e.squash > 0)) this.drawAt(e, () => this.drawHitEnemy(ctx, e));
+      else this.drawAt(e, () => e.draw(ctx, this));
     }
-    this.player.draw(ctx, this);
+    this.drawAt(this.player, () => this.player.draw(ctx, this));
     // Interaction prompt: a key cap with E above whatever E would use, plus what it does.
     const target = this.scene === 'play' ? this.player.useTarget(this) : undefined;
     if (target) {
