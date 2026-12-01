@@ -56,6 +56,8 @@ export class Player extends Entity {
   private lastStomped: Entity | null = null;
   /** Turning around on the ground (for the skid pose). */
   private skidding = false;
+  /** Frames before Pip may grab a ladder again after jumping off one (no grab-jump-grab stutter). */
+  private ladderCd = 0;
 
   constructor(x: number, y: number) { super(x, y); this.lastSafe = { x, y }; this.apexY = y; }
 
@@ -95,28 +97,44 @@ export class Player extends Entity {
     const st = game.state;
     const left = input.held('left'), right = input.held('right');
     const dir = left && !right ? -1 : right && !left ? 1 : 0;
-    const onLadder = touchesTile(this, lv, ch => ch === 'L', 3);
-    // A ladder whose top is right under Pip's feet (climbing down from the ground above it).
-    const ladderBelow = lv.tile(Math.floor(this.cx / TILE), Math.floor((this.bottom + 1) / TILE)) === 'L';
+    // A ladder cell, or a plank laid over the top of a ladder (the plank belongs to the climb).
+    const ladderAt = (tx: number, ty: number) => lv.tile(tx, ty) === 'L' || (!!tileDef(lv.tile(tx, ty)).oneWay && lv.tile(tx, ty + 1) === 'L');
+    const onLadder = touchesTile(this, lv, (_ch, tx, ty) => ladderAt(tx, ty), 3);
+    // A ladder (or the plank over one) right under Pip's feet: climbing down from above.
+    const ladderBelow = ladderAt(Math.floor(this.cx / TILE), Math.floor((this.bottom + 1) / TILE));
+    if (this.ladderCd > 0) this.ladderCd--;
 
-    // Ladders
+    // Ladders. While rising from a jump Pip only grabs once he stops going up fast, and never
+    // straight after jumping off one, so a held Up can't make him re-grab and re-jump every frame.
+    const canGrab = this.hurtT === 0 && this.ladderCd === 0 && (this.onGround || this.vy > -1.5);
     const wantUp = input.held('up') && onLadder;
     const wantDown = input.held('down') && (onLadder || ladderBelow);
-    if (!this.climbing && this.hurtT === 0 && (wantUp || wantDown)) {
+    if (!this.climbing && canGrab && (wantUp || wantDown)) {
       this.climbing = true;
-      this.x = Math.floor(this.cx / TILE) * TILE + (TILE - this.w) / 2;
       this.vx = 0;
+      // A jump pressed before the grab shouldn't fling Pip straight back off.
+      this.jumpBuf = 0;
       this.jumpCutArmed = false;
     }
-    if (this.climbing && !onLadder && !ladderBelow) this.climbing = false;
+    if (this.climbing && !onLadder && !ladderBelow) {
+      this.climbing = false;
+      // Climbed out of the top: step up onto the plank or floor at the ladder's head.
+      if (this.vy < 0) {
+        const row = Math.floor((this.bottom - 0.01) / TILE), top = row * TILE, tx = Math.floor(this.cx / TILE);
+        const t = tileDef(lv.tile(tx, row));
+        if ((t.oneWay || t.solid) && this.bottom - top <= 8) { this.y = top - this.h; this.vy = 0; this.onGround = true; }
+      }
+    }
 
     if (input.pressed('jump')) this.jumpBuf = F.JUMP_BUFFER; else if (this.jumpBuf > 0) this.jumpBuf--;
 
     if (this.climbing) {
       this.vy = input.held('up') ? -F.CLIMB_V : input.held('down') ? F.CLIMB_V : 0;
-      this.vx = dir;
+      // Slide onto the ladder's centre over a few frames (no snap), unless steering off it.
+      const centre = Math.floor(this.cx / TILE) * TILE + (TILE - this.w) / 2;
+      this.vx = dir !== 0 ? dir : Math.max(-1.5, Math.min(1.5, centre - this.x));
       if (this.jumpBuf > 0 && (dir !== 0 || !input.held('up'))) {
-        this.climbing = false; this.jumpBuf = 0;
+        this.climbing = false; this.jumpBuf = 0; this.ladderCd = 14;
         this.launch(game, F.JUMP_V * F.LADDER_JUMP_MULT, F.STRETCH_JUMP);
         game.sfx('jump');
       }
