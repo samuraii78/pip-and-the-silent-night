@@ -5,6 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { generateLevel } from '../src/world/levelgen';
 import { LEVELS } from '../src/world/level';
 import { makeReach, near, find, key } from './reach';
+import { TILES } from '../src/world/tiles';
 
 const FREE: Record<string, string[]> = { '1': ['hammer'], '2': ['hammer', 'torch'], '3': ['hammer', 'torch', 'boots'] };
 const MAZES = 16;
@@ -50,3 +51,20 @@ for (const lv of ['1', '2', '3']) {
     }
   });
 }
+
+describe('Grounded things stand on something', () => {
+  // Play-test: signs, chests, a terminal and a checkpoint were left floating over thin air.
+  const GROUNDED = 'nQApK%';
+  for (const lv of ['1', '2', '3']) for (let v = 0; v < MAZES; v++) {
+    it(`level ${lv} maze ${v}`, () => {
+      const g = generateLevel(lv, v).grid;
+      const bad: string[] = [];
+      g.forEach((row, y) => row.forEach((c, x) => {
+        if (!GROUNDED.includes(c) || y + 1 >= g.length) return;
+        const d = TILES[g[y + 1][x]] || {};
+        if (!(d.solid || d.oneWay || d.solidWith || d.ladder || g[y + 1][x] === 'm' || g[y + 1][x] === 'T')) bad.push(`'${c}' at ${x},${y}`);
+      }));
+      expect(bad).toEqual([]);
+    });
+  }
+});

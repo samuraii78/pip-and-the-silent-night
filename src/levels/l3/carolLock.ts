@@ -134,7 +134,7 @@ const CSS = `
 `;
 let cssDone = false;
 
-/** Open the bell keypad. Keyboard: 1–5 strike a bell, ←/→ pick, Enter/Space/E strike, Esc leave. Mouse works too. */
+/** Open the bell keypad. Keyboard: 1–5 strike a bell, ←/→ pick (and hear) one, Enter/Space/E strike, Esc leave. Mouse works too. */
 export function openKeypad(game: Game, done: (solved: boolean) => void): void {
   if (!cssDone) { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); cssDone = true; }
   const lock = l3.carol;
@@ -154,7 +154,7 @@ export function openKeypad(game: Game, done: (solved: boolean) => void): void {
       <div class="carol-slots">${slots.map(s => `<span>${escapeHtml(s)}</span>`).join('')}</div>
       <div class="carol-bells">${BELL_NAMES.map((n, i) => `<button data-bell="${i}" class="${i === sel ? 'sel' : ''} ${i === lit ? 'lit' : ''}"><i style="background:${BELL_COLORS[i]}"></i><b>${i + 1} · ${n}</b></button>`).join('')}</div>
       <div class="carol-msg">${escapeHtml(msg)}</div>
-      <div class="carol-foot">Tries ${'●'.repeat(lock.triesLeft)}${'○'.repeat(Math.max(0, lock.maxTries - lock.triesLeft))} · keys 1–5, or ←/→ and Enter · Esc to leave<button data-close="1">Leave</button></div>
+      <div class="carol-foot">Tries ${'●'.repeat(lock.triesLeft)}${'○'.repeat(Math.max(0, lock.maxTries - lock.triesLeft))} · ←/→ listen to a bell (free) · 1–5 or Enter strike it · Esc to leave<button data-close="1">Leave</button></div>
     </div>`;
   };
 
@@ -177,8 +177,8 @@ export function openKeypad(game: Game, done: (solved: boolean) => void): void {
     const r = lock.strike(b);
     if (r === 'ok') { playBell(b); msg = `${BELL_NAMES[b]}... keep going.`; }
     else if (r === 'solved') { playBell(b); msg = 'The lock hums along, and clicks open!'; window.setTimeout(() => close(true), 900); }
-    else if (r === 'wrong') { playSour(); msg = `Not quite: the bells went sour. ${lock.triesLeft} ${lock.triesLeft === 1 ? 'try' : 'tries'} left.`; }
-    else if (r === 'locked') { playSour(); msg = 'Three wrong tunes. The bells are sulking for 20 seconds.'; window.setTimeout(() => { close(false); game.toast('The bells are sulking. Give them 20 seconds.', 150); }, 1100); }
+    else if (r === 'wrong') { playBell(b); window.setTimeout(playSour, 260); msg = `Not quite: the bells went sour. ${lock.triesLeft} ${lock.triesLeft === 1 ? 'try' : 'tries'} left.`; }
+    else if (r === 'locked') { playBell(b); window.setTimeout(playSour, 260); msg = 'Three wrong tunes. The bells are sulking for 20 seconds.'; window.setTimeout(() => { close(false); game.toast('The bells are sulking. Give them 20 seconds.', 150); }, 1100); }
     render();
   };
 
@@ -189,8 +189,9 @@ export function openKeypad(game: Game, done: (solved: boolean) => void): void {
     const digit = /^(?:Digit|Numpad)([1-5])$/.exec(c);
     if (e.repeat) { /* swallow */ }
     else if (digit) strike(Number(digit[1]) - 1);
-    else if (c === 'ArrowLeft' || c === 'KeyA') { sel = (sel + BELL_COUNT - 1) % BELL_COUNT; render(); }
-    else if (c === 'ArrowRight' || c === 'KeyD') { sel = (sel + 1) % BELL_COUNT; render(); }
+    // Moving the selection rings the bell softly, so the notes can be found by ear for free.
+    else if (c === 'ArrowLeft' || c === 'KeyA') { sel = (sel + BELL_COUNT - 1) % BELL_COUNT; playBell(sel); render(); }
+    else if (c === 'ArrowRight' || c === 'KeyD') { sel = (sel + 1) % BELL_COUNT; playBell(sel); render(); }
     else if (c === 'Enter' || c === 'Space' || c === 'KeyE' || c === 'KeyZ') strike(sel);
     else if (c === 'Escape') close(false);
     else handled = false;
