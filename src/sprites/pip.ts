@@ -29,7 +29,8 @@ export interface PipPose {
   /** Hammer swoosh arc (from, to) in degrees. */
   swoosh?: [number, number];
   /** Holding the cocoa mug out front. */
-  mug?: boolean;
+  /** Hold the Cocoa Torch: 'back' (wind-up, flame up) or true / 'fwd' (thrust forward at release). */
+  mug?: boolean | 'back' | 'fwd';
   /** Double-jump sparkle ring phase 0..3 (-1 none). */
   sparkle?: number;
   /** Hurt flash: squint eyes and a recoil. */
@@ -82,6 +83,70 @@ function sparkleArt(a: Art, cx: number, cy: number, phase: number): void {
     if (big) { a.set(x - 1, y, GOLD[2]); a.set(x + 1, y, GOLD[2]); a.set(x, y - 1, GOLD[2]); a.set(x, y + 1, GOLD[2]); }
   }
   if (phase < 2) { a.set(cx, cy + 1, '#ffffff'); }
+}
+
+
+const IRIS = '#1f8a4c';
+
+/**
+ * Pip's face, 3/4 view facing right: big bright eyes (green iris, white catch-light), the
+ * near (right) eye mid-face and one column wider than the far eye by the nose; a small nose
+ * set just inside the cheek's edge, so it reads as part of the face; a wide smile.
+ */
+function drawFace(a: Art, p: PipPose, hx: number, hy: number): void {
+  const ey = hy - 1;
+  const n1 = hx + 1, n2 = hx + 5; // near eye, far eye (left column of each)
+  const mx = hx + 3, my = hy + 4;
+  const INK: Ramp = [C.eye, C.eye, C.eye, C.eye, C.eye];
+
+  // eyes
+  if (p.hurt) {
+    for (const ex of [n1, n2]) { a.line(ex - 1, ey - 1, ex + 1, ey + 1, C.eye); a.line(ex - 1, ey + 1, ex + 1, ey - 1, C.eye); }
+  } else if (p.blink) {
+    a.line(n1 - 1, ey + 1, n1 + 1, ey + 1, C.eye); a.line(n2, ey + 1, n2 + 1, ey + 1, C.eye);
+  } else {
+    a.rect(n1 - 1, ey - 2, 3, 4, INK, { shade: 'flat', ol: false });
+    a.set(n1, ey + 1, IRIS); a.set(n1 + 1, ey + 1, IRIS); a.set(n1, ey, IRIS);
+    a.set(n1 - 1, ey - 2, C.white); a.set(n1, ey - 2, C.white);
+    a.rect(n2, ey - 2, 2, 4, INK, { shade: 'flat', ol: false });
+    a.set(n2 + 1, ey + 1, IRIS); a.set(n2, ey - 2, C.white);
+  }
+
+  // cheeks, and a small nose inside the face, just below eye level
+  // blush on the near cheek only (the far cheek turns away in 3/4 view)
+  a.set(n1 - 2, ey + 3, C.blush); a.set(n1 - 1, ey + 3, C.blush);
+  a.set(hx + 6, hy + 2, SKIN[3]); a.set(hx + 6, hy + 3, SKIN[1]); a.set(hx + 5, hy + 3, SKIN[2]);
+
+  // mouth
+  switch (p.mouth ?? 'smile') {
+    case 'smile': a.line(mx - 2, my, mx - 1, my + 1, C.mouth); a.line(mx - 1, my + 1, mx + 2, my + 1, C.mouth); a.set(mx + 3, my, C.mouth); break;
+    case 'open': a.rect(mx - 1, my, 4, 2, ['#5a0e22', '#7a1e2e', '#7a1e2e', '#ff6b6b', '#ff6b6b'], { shade: 'flat', ol: false }); a.set(mx, my + 1, '#ff7a8a'); a.set(mx + 1, my + 1, '#ff7a8a'); break;
+    case 'o': a.set(mx, my, C.mouth); a.set(mx + 1, my, C.mouth); a.set(mx, my + 1, C.mouth); a.set(mx + 1, my + 1, C.mouth); break;
+    case 'grit': a.line(mx - 1, my, mx + 2, my, C.mouth); a.line(mx - 1, my + 1, mx + 2, my + 1, '#ffffff'); break;
+    case 'ow': a.line(mx - 1, my + 1, mx + 2, my, C.mouth); break;
+  }
+}
+
+/**
+ * The Cocoa Torch in Pip's hand, drawn like its store icon: a red mug with a white band,
+ * a cocoa rim and an orange flame. Held by the handle, so the mug sits ahead of the fist.
+ * Wind-up: the flame stands up; release: the mug tips forward and the flame streams ahead.
+ */
+function cocoaTorch(a: Art, hx: number, hy: number, back: boolean): void {
+  const x = Math.round(hx) + (back ? -2 : 1), y = Math.round(hy) - 3;
+  // handle (in the fist), then the mug body, band and rim
+  a.ellipse(x, y + 2, 1.8, 1.8, RED, { shade: 2 });
+  a.rect(x + 1, y - 2, 6, 7, RED, { r: 1, shade: 'bevel' });
+  a.rect(x + 2, y + 1, 4, 1, SNOW, { shade: 'flat', ol: false });
+  a.rect(x + 2, y - 2, 4, 1, BROWN, { shade: 'flat', ol: false });
+  if (back) {
+    a.poly([x + 2, y - 2, x + 3, y - 7, x + 4, y - 5, x + 5, y - 9, x + 6, y - 2], ORANGE, { shade: 'sphere' });
+    a.poly([x + 3, y - 2, x + 4, y - 5, x + 5, y - 2], GOLD, { shade: 4, ol: false });
+  } else {
+    // flame streams forward off the rim, with the first blob of cocoa leaving it
+    a.poly([x + 5, y - 3, x + 10, y - 6, x + 9, y - 3, x + 12, y - 2, x + 6, y], ORANGE, { shade: 'sphere' });
+    a.poly([x + 6, y - 2, x + 9, y - 3, x + 7, y - 1], GOLD, { shade: 4, ol: false });
+  }
 }
 
 export function pip(p: PipPose = {}): Art {
@@ -185,35 +250,7 @@ export function pip(p: PipPose = {}): Art {
     // pointy ear, in front of the hair
     a.poly([headCx - 4, headCy - 1, headCx - 11, headCy - 4, headCx - 5, headCy + 3], SKIN, { shade: 'bevel' });
     a.line(headCx - 6, headCy, headCx - 8, headCy - 2, SKIN[1]);
-    // face
-    const ex1 = headCx + 1, ex2 = headCx + 5, ey = headCy - 1;
-    if (p.blink || p.hurt) {
-      if (p.hurt) {
-        a.line(ex1 - 1, ey - 1, ex1 + 1, ey + 1, C.eye); a.line(ex1 - 1, ey + 1, ex1 + 1, ey - 1, C.eye);
-        a.line(ex2 - 1, ey - 1, ex2 + 1, ey + 1, C.eye); a.line(ex2 - 1, ey + 1, ex2 + 1, ey - 1, C.eye);
-      } else {
-        a.line(ex1 - 1, ey + 1, ex1 + 1, ey + 1, C.eye); a.line(ex2 - 1, ey + 1, ex2, ey + 1, C.eye);
-      }
-    } else {
-      for (const ex of [ex1, ex2]) {
-        a.set(ex, ey - 1, C.eye); a.set(ex, ey, C.eye); a.set(ex, ey + 1, C.eye);
-        a.set(ex - 1, ey, C.eye); a.set(ex - 1, ey + 1, C.eye);
-        a.set(ex, ey - 1, C.white);
-      }
-    }
-    // blush + nose
-    a.set(ex1 - 2, ey + 3, C.blush); a.set(ex1 - 1, ey + 3, C.blush);
-    a.set(ex2 + 2, ey + 3, C.blush);
-    a.set(headCx + 7, headCy + 1, SKIN[1]); a.set(headCx + 8, headCy + 1, SKIN[2]); a.set(headCx + 7, headCy, SKIN[3]);
-    // mouth
-    const mx = headCx + 3, my = headCy + 4;
-    switch (p.mouth ?? 'smile') {
-      case 'smile': a.set(mx - 1, my, C.mouth); a.set(mx, my + 1, C.mouth); a.set(mx + 1, my + 1, C.mouth); a.set(mx + 2, my, C.mouth); break;
-      case 'open': a.rect(mx - 1, my, 4, 2, ['#5a0e22', '#7a1e2e', '#7a1e2e', '#ff6b6b', '#ff6b6b'], { shade: 'flat', ol: false }); a.set(mx, my + 1, '#ff7a8a'); a.set(mx + 1, my + 1, '#ff7a8a'); break;
-      case 'o': a.set(mx, my, C.mouth); a.set(mx + 1, my, C.mouth); a.set(mx, my + 1, C.mouth); a.set(mx + 1, my + 1, C.mouth); break;
-      case 'grit': a.line(mx - 1, my, mx + 2, my, C.mouth); a.line(mx - 1, my + 1, mx + 2, my + 1, '#ffffff'); break;
-      case 'ow': a.line(mx - 1, my + 1, mx + 2, my, C.mouth); break;
-    }
+    drawFace(a, p, headCx, headCy);
   }
 
   // hat: floppy cone that trails behind, white fur brim, pompom
@@ -233,16 +270,7 @@ export function pip(p: PipPose = {}): Art {
   if (!back) nearHand = drawArm(a, B, pose.nearArm, true, ARM);
   else { arm(X - 6, hands[0], true); arm(X + 6, hands[1], true); }
 
-  if (p.mug) {
-    const mx = Math.round(nearHand[0]) + 1, my = Math.round(nearHand[1]) - 2;
-    a.rect(mx, my - 2, 6, 6, RED, { shade: 'bevel' });
-    a.rect(mx + 6, my - 1, 2, 3, RED, { shade: 2, ol: true });
-    a.line(mx, my - 2, mx + 5, my - 2, WOOD[2]);
-    a.set(mx + 2, my + 1, SNOW[3]); a.set(mx + 3, my + 1, SNOW[3]);
-    // steam
-    a.set(mx + 2, my - 5, SNOW[2]); a.set(mx + 3, my - 6, SNOW[3]); a.set(mx + 4, my - 8, SNOW[2]);
-    a.ellipse(mx + 10, my - 2, 2, 2, ORANGE, { shade: 'soft' });
-  }
+  if (p.mug) cocoaTorch(a, nearHand[0], nearHand[1], p.mug === 'back');
   if (p.hammer !== undefined) {
     const hx = Math.round(nearHand[0]), hy = Math.round(nearHand[1]);
     if (p.swoosh) {
@@ -291,7 +319,7 @@ export function pipFrames(): Record<string, Art> {
   f.pip_swing_1 = pip({ lean: 2, by: 1, pose: P([105, 0], [-30, 30], [25, 20], [-20, 10]), hammer: 60, swoosh: [-30, 60], mouth: 'open', hat: [-2, -1] });
   f.pip_swing_2 = pip({ lean: 2, by: 2, pose: P([55, 0], [-35, 30], [30, 30], [-25, 20]), hammer: 125, swoosh: [60, 125], mouth: 'open', hat: [-2, 1] });
   // throw cocoa: cock the near arm back, then fling it forward
-  f.pip_throw_0 = pip({ lean: -1, pose: P([-120, 40], [20, 20], [10, 10], [-10, 10]), mouth: 'grit' });
+  f.pip_throw_0 = pip({ lean: -1, pose: P([-120, 40], [20, 20], [10, 10], [-10, 10]), mug: 'back', mouth: 'grit' });
   f.pip_throw_1 = pip({ lean: 2, pose: P([95, 0], [-40, 20], [20, 10], [-15, 10]), mug: true, mouth: 'open', hat: [-1, 0] });
   f.pip_hurt = pip({ lean: -2, hurt: true, mouth: 'ow', pose: P([-60, 30], [-110, 20], [20, 30], [-10, 20]), hat: [2, -3] });
   // double-jump sparkle (rendered as separate overlay frames, 4 phases)

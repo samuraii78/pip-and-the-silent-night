@@ -356,12 +356,17 @@ export function coal(f: number): Art {
   a.set(6, 6, g); a.set(7, 6, ORANGE[4]); a.set(8, 8, g); a.set(5, 9, ORANGE[1]);
   return a;
 }
+/** A flying blob of hot cocoa from the Cocoa Torch: cocoa with a glowing core and a flickering flame trail (moving right). */
 export function cocoa(f: number): Art {
-  const a = new Art(14, 14);
-  a.ellipse(7, 8, 5, 4, BROWN);
-  a.ellipse(6, 6, 3, 2, ORANGE, { shade: 3, ol: false });
-  a.set(5, 6, SNOW[3]); a.set(6, 6, SNOW[3]);
-  a.set(f ? 11 : 10, 3, SNOW[2]); a.set(f ? 10 : 11, 2, SNOW[3]);
+  const a = new Art(18, 14);
+  // flame trail behind it
+  a.poly([9, 4, 1, f ? 5 : 3, 4, 7, 0, f ? 9 : 10, 9, 11], ORANGE, { shade: 'sphere' });
+  a.poly([9, 6, 4, 7, 9, 9], GOLD, { shade: 4, ol: false });
+  // the cocoa blob with a hot core and a cream highlight
+  a.ellipse(11, 7.5, 4.5, 4, BROWN);
+  a.ellipse(11.5, 7, 2.2, 1.8, ORANGE, { shade: 3, ol: false });
+  a.set(10, 5, SNOW[3]); a.set(11, 5, SNOW[3]);
+  a.set(f ? 15 : 14, 2, SNOW[2]); a.set(f ? 14 : 15, 1, SNOW[3]);
   return a;
 }
 
