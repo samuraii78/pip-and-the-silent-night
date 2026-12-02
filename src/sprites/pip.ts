@@ -116,9 +116,9 @@ function drawFace(a: Art, p: PipPose, hx: number, hy: number): void {
   // blush on the near cheek only (the far cheek turns away in 3/4 view)
   a.set(n1 - 2, ey + 3, C.blush); a.set(n1 - 1, ey + 3, C.blush);
   // 2x2 nose lit from the top-left, shaded on its far side, with a soft shadow under it
-  a.set(hx + 2, hy + 1, SKIN[4]); a.set(hx + 3, hy + 1, SKIN[2]);
-  a.set(hx + 2, hy + 2, SKIN[2]); a.set(hx + 3, hy + 2, SKIN[1]);
-  a.set(hx + 2, hy + 3, '#d47a64'); a.set(hx + 3, hy + 3, '#d47a64');
+  a.set(hx + 3, hy + 1, SKIN[4]); a.set(hx + 4, hy + 1, SKIN[2]);
+  a.set(hx + 3, hy + 2, SKIN[2]); a.set(hx + 4, hy + 2, SKIN[1]);
+  a.set(hx + 3, hy + 3, '#d47a64'); a.set(hx + 4, hy + 3, '#d47a64');
 
   // mouth
   switch (p.mouth ?? 'smile') {
