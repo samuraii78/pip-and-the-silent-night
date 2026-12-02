@@ -157,12 +157,38 @@ const FACES_LEFT = new Set(['pip', 'pip_run1', 'pip_run2', 'pip_jump', 'pip_clim
  * faceLeft: true when the character is moving or looking left; the artwork's
  * own facing is accounted for here so callers never think about it.
  */
+/**
+ * While true, drawSprite paints white silhouettes (enemy hit flash). Cheaper than
+ * ctx.filter, which drops Chrome's canvas off its fast path and causes frame hitches.
+ */
+let whiteOut = false;
+export function withWhiteSprites(fn: () => void): void {
+  whiteOut = true;
+  try { fn(); } finally { whiteOut = false; }
+}
+const whiteCache = new WeakMap<CanvasImageSource, HTMLCanvasElement>();
+function white(img: HTMLCanvasElement | HTMLImageElement): HTMLCanvasElement {
+  let c = whiteCache.get(img);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d')!;
+    g.drawImage(img, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, c.width, c.height);
+    whiteCache.set(img, c);
+  }
+  return c;
+}
+
 export function drawSprite(ctx: CanvasRenderingContext2D, name: string, x: number, y: number, faceLeft = false, scale = 1): void {
   ensureHd();
   const hdDef = hd.get(name);
   // HD art declares its own facing via the HD_FACES_LEFT set (default: faces right).
   const flip = faceLeft !== (hdDef ? HD_FACES_LEFT.has(name) : FACES_LEFT.has(name));
-  const img = hdDef ? hdDef.img : sprite(name);
+  const base = hdDef ? hdDef.img : sprite(name);
+  const img = whiteOut ? white(base) : base;
   const k = hdDef ? 0.5 / hdDef.nominal : 1;
   const w = img.width * scale * k, h = img.height * scale * k;
   // Snap to screen pixels (half world units at RENDER_SCALE 2).

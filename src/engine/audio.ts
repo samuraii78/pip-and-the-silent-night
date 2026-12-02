@@ -14,6 +14,9 @@ export function play(name: Sfx, vol = 1): void { engine.play(name, 0, vol); }
 /** Queue music ahead before a known stall (level art build), so it can't stutter. */
 export function prefillMusic(secs = 2): void { engine.prefill(secs); }
 
+/** Top up the music queue (called every frame; the engine's own timer does the same). */
+export function pumpAudio(): void { engine.pump(); }
+
 /** Toggle all sound. Returns true when sound is now off. */
 export function toggleMute(): boolean { return engine.toggleMute(); }
 

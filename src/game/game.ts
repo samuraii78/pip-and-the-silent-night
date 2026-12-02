@@ -1,6 +1,6 @@
 // The game: fixed-step loop, scenes, camera, entities, damage, respawn.
 import { input } from '../engine/input';
-import { play, toggleMute, toggleMusic, prefillMusic, type Sfx } from '../engine/audio';
+import { play, toggleMute, toggleMusic, prefillMusic, pumpAudio, type Sfx } from '../engine/audio';
 import { audioFrame } from '../audio/director';
 import { Level, LEVELS } from '../world/level';
 import { TILE } from '../world/tiles';
@@ -14,6 +14,7 @@ import { Screens } from './screens';
 import { line } from './script';
 import { onRunStart } from '../api/run';
 import { Enemy } from '../entities/enemies';
+import { withWhiteSprites } from '../engine/sprites';
 import * as FEEL from '../engine/feel';
 
 /** View size in world units (16-unit tiles). Gameplay never sees screen pixels. */
@@ -306,6 +307,9 @@ export class Game {
       this.acc -= STEP;
     }
     this.alpha = this.acc / STEP;
+    // Feed the music scheduler from the frame loop as well as its own timer: whichever
+    // runs first keeps the queue full when the main thread is busy.
+    pumpAudio();
     this.render();
     requestAnimationFrame(tt => this.loop(tt));
   }
@@ -519,8 +523,8 @@ export class Game {
       ctx.scale(1 + e.squash, 1 - e.squash * 0.7);
       ctx.translate(-e.cx, -e.bottom);
     }
-    if (e.hitFlash > 0 && 'filter' in ctx) ctx.filter = 'brightness(0) invert(1)';
-    e.draw(ctx, this);
+    if (e.hitFlash > 0) withWhiteSprites(() => e.draw(ctx, this));
+    else e.draw(ctx, this);
     ctx.restore();
   }
 

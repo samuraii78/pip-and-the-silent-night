@@ -17,7 +17,9 @@ import { Ambience, type AmbienceId } from './ambience';
 
 const MAX_SFX_VOICES = 14;
 // Music is queued this far ahead, so a slow frame or a GC pause can't open a gap.
-const LOOKAHEAD = 0.45;
+// Music is queued this far ahead on the audio thread, so a main-thread stall shorter than
+// this (garbage collection, a heavy frame, a busy laptop) can never open a gap in it.
+const LOOKAHEAD = 1.0;
 const LOOKAHEAD_HIDDEN = 1.6;
 const TICK_MS = 25;
 const LEVELS = { master: 0.9, music: 0.6, sfx: 0.85, amb: 0.4 };
@@ -192,12 +194,19 @@ export class AudioEngine {
     try {
       const now = g.ctx.currentTime;
       this.pending = null;
-      if (this.song) { this.song.stop(now, delay ? 0.5 : Math.max(0.3, fade)); this.song = null; }
+      // Hand over instead of crossfading: two songs in different keys and tempos playing
+      // on top of each other for seconds sounds like a mess. The old one gets out of the
+      // way quickly and the new one fades in as it goes.
+      const out = !id ? Math.max(0.3, fade) : delay ? 0.5 : Math.min(0.7, Math.max(0.3, fade));
+      const had = !!this.song;
+      if (this.song) { this.song.stop(now, out); this.song = null; }
       this.songId = id;
       this.layerWanted.clear();
       if (!id) return;
       if (delay > 0) { this.pending = { id, at: now + delay, fade }; return; }
-      this.startSong(id, now + 0.06, fade);
+      // A level-clear or victory jingle still ringing would clash with the next song.
+      this.stopStings(now, ['clear', 'fanfare'], 0.4);
+      this.startSong(id, now + (had ? out * 0.75 : 0.06), Math.min(fade, 1.2));
     } catch (e) { this.fail(e); }
   }
 
@@ -217,6 +226,16 @@ export class AudioEngine {
     const g = this.ready();
     if (!g || !this.song) return;
     this.song.setLayer(name, level, g.ctx.currentTime, secs);
+  }
+
+  /** Fade out the playing stings with these song ids. */
+  private stopStings(now: number, ids: string[], fade: number): void {
+    for (let i = this.stings.length - 1; i >= 0; i--) {
+      const st = this.stings[i];
+      if (!ids.includes(st.song.song.id)) continue;
+      st.stop(now, fade);
+      this.stings.splice(i, 1);
+    }
   }
 
   /** One-shot musical sting over (and briefly ducking) the current loop. */
@@ -348,10 +367,20 @@ export class AudioEngine {
   }
 
 
+  /** Top up the queue now (the game loop calls this every frame). */
+  pump(): void { this.tick(); }
+
+  /** Longest gap between scheduler runs so far, in ms (debug: a gap near LOOKAHEAD means a dropout). */
+  maxTickGapMs = 0;
+  private lastTick = 0;
+
   private tick(): void {
     const g = this.ready();
     if (!g) return;
     try {
+      const wall = typeof performance !== 'undefined' ? performance.now() : 0;
+      if (this.lastTick && !(typeof document !== 'undefined' && document.hidden)) this.maxTickGapMs = Math.max(this.maxTickGapMs, wall - this.lastTick);
+      this.lastTick = wall;
       const now = g.ctx.currentTime;
       const hidden = typeof document !== 'undefined' && document.hidden;
       const until = now + (hidden ? LOOKAHEAD_HIDDEN : LOOKAHEAD);
@@ -392,6 +421,8 @@ export class AudioEngine {
       activeVoices: this.activeVoices(),
       sfxPlayed: this.sfxPlayed,
       sfxDropped: this.sfxDropped,
+      maxTickGapMs: Math.round(this.maxTickGapMs),
+      underruns: (ctx as unknown as { playbackStats?: { underrunEvents?: number } } | undefined)?.playbackStats?.underrunEvents ?? null,
       errors: [...this.errors]
     };
   }

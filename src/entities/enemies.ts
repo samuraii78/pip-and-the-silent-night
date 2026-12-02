@@ -265,22 +265,41 @@ class PhishingElf extends Enemy {
   constructor(x: number, y: number) { super(x + 2, y + 2); this.w = 12; this.h = 14; this.hp = 2; this.hostile = false; this.dustDrop = 8; }
   onUse(game: Game): void {
     if (this.unmasked) return;
-    game.say([line('L3-PH-01')], () => { this.unmasked = true; this.hostile = true; game.toast('It was a phishing elf! Ambush!'); });
+    game.say([line('L3-PH-01')], () => { this.unmask(game); game.toast('It was a phishing elf! Ambush!'); });
   }
   update(game: Game): void {
     super.update(game);
     this.physics(game);
     if (!this.unmasked && game.state.has('goggles') && Math.abs(game.player.cx - this.cx) < 60) {
-      this.unmasked = true; this.hostile = true;
+      this.unmask(game);
       game.state.level.puzzlesSolved.add('phish:' + Math.round(this.x));
       const n = [...game.state.level.puzzlesSolved].filter(s => s.startsWith('phish:')).length;
       if (n >= 3) game.state.level.puzzlesSolved.add('phishing');
       game.say([line('L3-PH-02')]);
     }
-    if (this.unmasked) {
+    if (this.unmasked && this.windup > 0) {
+      // Reveal: hop back from Pip and glare for a second before giving chase,
+      // so being right next to it when the mask drops is never an instant hit.
+      if (--this.windup === 0) this.hostile = true;
+      this.face = game.player.cx < this.cx ? -1 : 1;
+      if (this.onGround) this.vx *= 0.8;
+    } else if (this.unmasked) {
       this.face = game.player.cx < this.cx ? -1 : 1;
       this.vx = this.face * 0.6;
     }
+  }
+
+  /** Frames between the mask dropping and the first chase step. */
+  static WINDUP = 60;
+  windup = 0;
+
+  private unmask(game: Game): void {
+    this.unmasked = true;
+    this.hostile = false;
+    this.windup = PhishingElf.WINDUP;
+    const away = game.player.cx < this.cx ? 1 : -1;
+    this.vx = away * 1.6; this.vy = -3;
+    game.sfx('error');
   }
   damage(game: Game, src: DamageSource, amount: number): boolean { if (!this.unmasked) return false; return super.damage(game, src, amount); }
   frameName(): string { return anim(this.unmasked ? 'phish_mask' : 'phish', this.t); }
@@ -289,7 +308,13 @@ class PhishingElf extends Enemy {
     if (!this.unmasked && !game.state.has('goggles')) {
       ctx.fillStyle = '#f4f8ff'; ctx.fillRect(Math.round(this.x) - 4, Math.round(above(this, 9)), 20, 7);
       ctx.fillStyle = '#d8283c'; ctx.fillRect(Math.round(this.x) - 2, Math.round(above(this, 7)), 16, 1); ctx.fillRect(Math.round(this.x) - 2, Math.round(above(this, 5)), 10, 1);
-    } else if (game.state.has('goggles')) { ctx.strokeStyle = '#ff3b3b'; ctx.strokeRect(Math.round(this.x) - 1.5, Math.round(this.y) - 1.5, this.w + 3, this.h + 3); }
+    }
+    if (this.windup > 0 && (this.windup >> 3) % 2 === 0) {
+      // Flashing "!" while it winds up.
+      const x = Math.round(this.cx), y = Math.round(above(this, 10));
+      ctx.fillStyle = '#ff3b3b'; ctx.fillRect(x - 1, y, 2, 5); ctx.fillRect(x - 1, y + 6, 2, 2);
+    }
+    if (game.state.has('goggles')) { ctx.strokeStyle = '#ff3b3b'; ctx.strokeRect(Math.round(this.x) - 1.5, Math.round(this.y) - 1.5, this.w + 3, this.h + 3); }
   }
 }
 
